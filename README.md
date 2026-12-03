@@ -1,6 +1,8 @@
 # kvendra-skills
 
-The decisions, standards and reasons behind your project live in a knowledge base that your agent reads and writes across sessions. kvendra-skills is the Claude Code plugin that connects your agent to that knowledge base.
+The decisions, standards and reasons behind your project live in a knowledge base that your agent reads and writes across sessions. Kvendra is an MCP server: your agent connects to it and reads and writes your knowledge base. It works with Claude Code, Codex and Antigravity.
+
+kvendra-skills is the Kvendra plugin for Claude Code: in Claude Code, it adds one-command workflows on top. The plugin and its skills are for Claude Code only, by design. Codex and Antigravity use the same knowledge base without them: see [Use Kvendra from Codex or Antigravity](#use-kvendra-from-codex-or-antigravity).
 
 Every change is traceable: who, when, which version and why.
 
@@ -11,14 +13,16 @@ Every change is traceable: who, when, which version and why.
 
 The plugin is MIT-licensed and the skills are plain Markdown prompts.
 
-The hosted knowledge base needs a Kvendra account ([kvendra.com](https://kvendra.com)). Try Pro for 15 days. No card required. The trial starts with your first write to the knowledge base.
+You need Claude Code, Codex or Antigravity with your own plan or API key. Kvendra adds the memory; it doesn't include the model.
+
+The hosted knowledge base needs a Kvendra account ([kvendra.com](https://kvendra.com)). Try Pro for 15 days. No card required. The trial starts with your first write to the knowledge base. Step-by-step guide: <https://kvendra.com/start/>
 
 [kvendra-platform](https://github.com/KvendraAI/kvendra-platform): The open-source engine of Kvendra's knowledge base for AI agents.
 
 ---
 
 **Skills + remote MCP server** for the Kvendra hosted knowledge engine
-(<https://api.kvendra.cloud/mcp>). Plugin for Claude Code,
+(<https://api.kvendra.cloud/mcp>). Plugin for Claude Code only,
 installable through the native `/plugin` command.
 
 ## What's in this repo
@@ -62,6 +66,46 @@ more. See [Upgrading to 2.0.0](./INSTALL.md#upgrading-to-200) and the
   <https://app.kvendra.cloud/docs/>
 - **Self-hosted** (run your own engine) — quickstart:
   <https://kvendra.dev/docs/getting-started/>
+
+## Use Kvendra from Codex or Antigravity
+
+The plugin and its skills are for Claude Code only. Codex and Antigravity
+connect to the same MCP server (`https://api.kvendra.cloud/mcp`) and use the
+same knowledge base. Step-by-step guide: <https://kvendra.com/start/>
+
+**Codex.** Add the server to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.kvendra-cloud]
+url = "https://api.kvendra.cloud/mcp"
+```
+
+Then sign in once, the same way you signed up:
+
+```text
+codex mcp login kvendra-cloud
+```
+
+**Antigravity.** Add the server to `~/.gemini/config/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "kvendra-cloud": {
+      "serverUrl": "https://api.kvendra.cloud/mcp"
+    }
+  }
+}
+```
+
+Then open Customizations → Installed → MCP Servers and choose Authenticate on
+`kvendra-cloud`. Sign in the same way you signed up, paste the code the
+browser shows and choose Submit.
+
+**Boot file.** In Codex and Antigravity, add the AGENTS.md boot file once, and
+your agent loads the project at the start of each session. Guides:
+[Codex](https://kvendra.dev/docs/codex/) ·
+[Antigravity](https://kvendra.dev/docs/antigravity/).
 
 ## Architecture
 
