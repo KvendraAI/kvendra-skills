@@ -537,8 +537,7 @@ RELEASE RESULT
 Per `REQ-KVD-ECDAE9` (Piece B'): when a release is closed for a CLI-type
 component, refresh the per-project `IF-<PROJ>-CLI-PRIMITIVES-MANIFEST`
 entity in the KB from the freshly-built broker binary. The manifest is
-the runtime discovery surface consumed by `onboard-project` Step 1.5 and
-`lint-claudemd` primitive cross-check.
+the runtime discovery surface consumed by `onboard-project` Step 1.5.
 
 This step is **best-effort**: a failure here does NOT block the release.
 Release publishing is the primary job — manifest sync is a secondary

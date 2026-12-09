@@ -4,6 +4,56 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
+## [3.0.0] — 2026-12-09 — lint-claudemd retired; sync-claudemd is policy-only on Pro and above
+
+> Major release. One skill is removed (27 skills). No hook change. The plugin
+> server now sends `X-Kvendra-Client: kvendra-skills/3.0.0` (the header
+> carries the major version), so every user signs in once more after
+> updating. `CLAUDE.md.template` does not change.
+> Tracking: ISSUE-KVD-562FFE (criterion C5), decisions of ISSUE-KVD-206BA4.
+
+### Breaking
+- **`lint-claudemd` is removed.** On Pro and above the Kvendra server's
+  `boot_check` tool replaces it: it checks the boot file and local notes
+  against the KB, and the bootstrap already calls it. On the free tier there
+  is no CLAUDE.md linter any more; the template is the plugin's
+  `CLAUDE.md.template` and the section "1.x (free tier)" of the canonical
+  template STD.
+- **`sync-claudemd` no longer writes `CLAUDE.md` on Pro and above**, with or
+  without flags: it only materialises `.kvendra-protected` from
+  `STD-{PROJ}-BROKER-POLICY`. The engine owns the boot file there:
+  `boot_check` reports `BOOT_FILE_STALE` and its `next_step` says to replace
+  the file with what `boot_file` serves (`help({topic:"boot"})`). The
+  2.1.0 `boot_file` path of `sync-claudemd` is removed with it.
+- **Sign in once more** after updating: `/mcp` → `kvendra-cloud` →
+  Authenticate (once per `KVENDRA_WS` account).
+
+### Changed
+- `onboard-project` keeps the 2.1.0 `boot_file` path on Pro and above and
+  handles an existing `CLAUDE.md` itself: it lists each local line that is
+  not in the KB with the `next_step` of `boot_check` and asks before moving
+  or dropping it.
+- `sync-claudemd` Step 2 (free tier) no longer points to `lint-claudemd`
+  when a marker is missing: it points to the template and `--force`.
+  Step 5 keeps its own post-write checks.
+- `user-help`, `env-check`, `release-manager`, the README, INSTALL.md
+  («Upgrading to 3.0.0») and the marketplace listing no longer mention
+  `lint-claudemd`; the skill count is 27.
+
+### Notes
+- **The free tier loses its CLAUDE.md check.** `kvendra-platform` has no
+  `boot_check`, and nothing replaces `lint-claudemd` there: a hand-edited
+  `CLAUDE.md` with a broken marker, an invalid `tier` or a stale
+  `manual_version` is no longer reported. `sync-claudemd` still verifies the
+  file it writes (Step 5) and refuses a file with missing markers (Step 2).
+  To keep the 1.x linter, stay on kvendra-skills 2.1.0.
+- `sync-claudemd --policy-only` and the hook `block-unsafe-ops.sh` do not
+  change: the hook reads the `.kvendra-protected` that `sync-claudemd`
+  materialises, which is why `sync-claudemd` stays.
+- The repository's own `CLAUDE.md` still names `lint-claudemd` in its
+  Particulars. This release leaves it as it is on purpose: it is replaced
+  separately with the file `boot_file` generates.
+
 ## [2.1.0] — 2026-12-09 — CLAUDE.md from the engine's boot_file on Pro and above
 
 > Minor release. Skill text only: no new skills, no hook change. `.mcp.json`

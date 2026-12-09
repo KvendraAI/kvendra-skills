@@ -150,8 +150,8 @@ tier: <free|pro|team|enterprise>
 - Without `project_id`: skills will not function. Suggest `/onboard-project`.
 - Without `tier`: ambiguous routing. On Pro and above (the Kvendra server
   lists `boot_file`), the engine generates the file from the KB: suggest
-  `/sync-claudemd`, which writes the `boot_file` content, and `boot_check`
-  to see what is stale. On the free tier, suggest adding the line (see the
+  `boot_check` to see what is stale and `boot_file` to regenerate it
+  (`help({topic:"boot"})`). On the free tier, suggest adding the line (see the
   canonical template in the KB (found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]`) or the existing
   `CLAUDE.md` files of Kvendra projects as reference).
 

@@ -641,8 +641,8 @@ each one before writing any entity:
 
 `boot_file` reads the active PRJ, so on this path Step 6 runs **after**
 Step 8 (`txn_activate`). Only in new-project mode; in add-component mode the
-existing CLAUDE.md is preserved (point the user to `/sync-claudemd` if
-`boot_check` reports it stale).
+existing CLAUDE.md is preserved (if `boot_check` reports it stale, its
+`next_step` and `help({topic:"boot"})` say how to replace it).
 
 1. Call `boot_file({ project_id: "<PROJECT_ID>", client: "claude" })`.
 2. Read its `warnings` by index: a note left out (`NOTE_INVALID`,
@@ -652,11 +652,14 @@ existing CLAUDE.md is preserved (point the user to `/sync-claudemd` if
    then `entity_update` with `expected_version`), and `boot_file` is called
    again.
 3. If `<cwd>/CLAUDE.md` already exists, never replace it silently: call
-   `boot_check` with it (`kind: "boot"`), show each local line that is not in
-   `content` with its `next_step`, and ask the user to move it to the KB
-   (its pointer to `boot_notes`) or drop it, as `sync-claudemd` Step B4
-   does. Then show the diff and ask before writing. Keep a copy as
-   `CLAUDE.md.bak` unless git holds it with no local changes.
+   `boot_check` with it (`kind: "boot"`). Lines inside the `KVENDRA:MANUAL`
+   and `KVENDRA:PROJECT` markers are template text; any other non-empty line
+   that is not in `content` is a project fact kept only on this machine.
+   Show each one with its `next_step` and ask the user to move it to the KB
+   (a note, a decision or a project STD, with its pointer in `boot_notes`)
+   or drop it; never drop one without asking. Then show the diff and ask
+   before writing. Keep a copy as `CLAUDE.md.bak` unless git holds it with
+   no local changes.
 4. Write `content` to `<cwd>/CLAUDE.md` exactly as served. Do not render or
    translate any line: the engine owns the template. Private-value
    references stay unresolved (the served file carries the
@@ -761,8 +764,8 @@ is NOT listed under "Entities created".)
 
 ### Next steps
 - Open the first REQ for the project: `/requirements-analyst <description>`
-- Pro and above: the bootstrap calls `boot_check`; when it reports `BOOT_FILE_STALE`, `/sync-claudemd <PROJECT_ID>` writes the new `boot_file` content. Project notes go to `PRJ.metadata.boot_notes` as pointers, never to the file.
-- Free tier: sync the CLAUDE.md whenever the canonical template evolves (`/sync-claudemd <PROJECT_ID>`) and lint it for conformance (`/lint-claudemd`).
+- Pro and above: the bootstrap calls `boot_check`; when it reports `BOOT_FILE_STALE`, follow its `next_step` (`boot_file`, `help({topic:"boot"})`). Project notes go to `PRJ.metadata.boot_notes` as pointers, never to the file. `/sync-claudemd --policy-only` re-syncs `.kvendra-protected`.
+- Free tier: sync the CLAUDE.md whenever the canonical template evolves (`/sync-claudemd <PROJECT_ID>`). There is no CLAUDE.md linter: Step 7 verifies the file this skill writes.
 - (Add-component mode only) Define STD-DEPLOY-PROCESS for the new component so the generic deploy skill can run.
 - (Only if local variables were declared) Owner, in your own terminal: `kvendra vars set <key> --type <type>` for each key listed in `local_vars_handoff`; then `/env-check` (check 11).
 ```

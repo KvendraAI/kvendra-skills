@@ -17,7 +17,7 @@ You need Claude Code, Codex or Antigravity with your own plan or API key. Kvendr
 
 The plugin declares one MCP server, `kvendra-cloud`, in `.mcp.json`. It connects over HTTP to `https://api.kvendra.cloud/mcp`. Sign-in uses OAuth 2.1 with PKCE against `auth.kvendra.cloud`. A Kvendra account (hosted KB, Pro tier or above) is required; without one the skills have nothing to talk to. The URL accepts an optional suffix from the `KVENDRA_WS` environment variable (for example `?ws=acme`) so that each directory can keep a separate OAuth credential per account. When the variable is unset, the URL is exactly the one above.
 
-The server entry sends one header, `X-Kvendra-Client: kvendra-skills/2.0.0`, so the engine knows which plugin calls it. It carries the plugin's major version and stays the same for every 2.x release. Claude Code stores the OAuth credential under the server's type, URL and headers, so after updating from 1.x you sign in once more (`/mcp` → `kvendra-cloud` → Authenticate). When a claude.ai Kvendra connector points at the same URL, Claude Code may use the connector instead of this server; the header is then not sent and the skills work the same.
+The server entry sends one header, `X-Kvendra-Client: kvendra-skills/3.0.0`, so the engine knows which plugin calls it. It carries the plugin's major version and stays the same for every 3.x release. Claude Code stores the OAuth credential under the server's type, URL and headers, so after updating from 2.x you sign in once more (`/mcp` → `kvendra-cloud` → Authenticate). When a claude.ai Kvendra connector points at the same URL, Claude Code may use the connector instead of this server; the header is then not sent and the skills work the same.
 
 ## Use Kvendra from Codex or Antigravity
 
