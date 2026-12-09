@@ -29,7 +29,7 @@ installable through the native `/plugin` command.
 
 | Slot | Content |
 |---|---|
-| `plugins/kvendra-skills/skills/<name>/SKILL.md` | 28 skills: orchestrators (`new-feature`, `bug`, `incident-manager`, `release-manager`, `regression`), subagents (`planner`, `implementer`, `validator`, `tester`, `updater`, `analyzer`, …), doc + reporting (`manual-writer`, `doc-indexer`, `changelog`, `to-do`, `to-do-summary`, `user-help`), consultancy (`kvendra`, `requirements-analyst`, `interface-validator`), CLAUDE.md lifecycle (`onboard-project`, `sync-claudemd`, `lint-claudemd`), environment (`env-check`, `version`, `deploy`) and feedback to the Kvendra team (`k-notes`). |
+| `plugins/kvendra-skills/skills/<name>/SKILL.md` | 28 skills: orchestrators (`new-feature`, `bug`, `incident-manager`, `release-manager`, `regression`), subagents (`planner`, `implementer`, `validator`, `tester`, `updater`, `analyzer`, …), doc + reporting (`manual-writer`, `doc-indexer`, `changelog`, `to-do`, `to-do-summary`, `user-help`), consultancy (`kvendra`, `requirements-analyst`, `interface-validator`), CLAUDE.md lifecycle (`onboard-project`, `sync-claudemd`, `lint-claudemd`; on Pro and above the Kvendra server's `boot_file` and `boot_check` generate and check CLAUDE.md, and the CLAUDE.md part of `sync-claudemd` and `lint-claudemd` is deprecated), environment (`env-check`, `version`, `deploy`) and feedback to the Kvendra team (`k-notes`). |
 | `plugins/kvendra-skills/.claude-plugin/plugin.json` | Plugin manifest (`name`, `description`, `version`, author, repo). |
 | `.claude-plugin/marketplace.json` | Marketplace listing at the repo root — so a user can do `/plugin marketplace add KvendraAI/kvendra-skills` and pick up the plugin via its `./plugins/kvendra-skills` source path. |
 | `plugins/kvendra-skills/.mcp.json` | Declares the `kvendra-cloud` HTTP MCP server (`https://api.kvendra.cloud/mcp`) and its one header, `X-Kvendra-Client: kvendra-skills/2.0.0` (the plugin's major version, so the engine knows the client). `/plugin install` adds it to the user's `~/.claude.json` automatically. The server is named `kvendra-cloud` (not `kvendra`) so it does not collide with users who already have the local `kvendra` CLI MCP server registered — Claude Code resolves same-name servers by scope precedence and a Plugin server is eclipsed silently by any Local server with the same name. |
@@ -163,6 +163,7 @@ All are wire-public (see `IF-KVD-ENTERPRISE-004` in the Kvendra KB):
 | `file_list` / `file_delete` | Page the file registry (no URLs) / delete a file. |
 | `k_note_submit` / `k_note_list` | Send a note (suggestion, question, bug, praise) to the Kvendra team / list your own notes and the replies (Pro+, used by `/k-notes`). |
 | `private_value_resolve` | Resolve up to 50 private-value keys (`cfg:resolve`). Entity reads never resolve: KB text keeps `{{cfg:<key>}}` references. |
+| `boot_file` / `boot_check` | Generate the boot file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) from the KB / check it and local notes against the KB (Pro+; `help({topic:"boot"})`). Used by `onboard-project`, `sync-claudemd` and `lint-claudemd` from 2.1.0. |
 
 A self-hosted engine (Kvendra Platform) exposes a subset of these; without `work` it needs kvendra-skills 1.35.x.
 

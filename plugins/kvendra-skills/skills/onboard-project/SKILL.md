@@ -1,13 +1,13 @@
 ---
 name: onboard-project
-description: Onboard a new Kvendra project (or new component of an existing project) — interactive pipeline with auto tier detection, PRJ/CMP/GLO/STD entity creation, and CLAUDE.md generation
+description: Onboard a new Kvendra project (or new component of an existing project) — interactive pipeline with auto tier detection, PRJ/CMP/GLO/STD entity creation, and CLAUDE.md generation (from the Kvendra server's boot_file tool on Pro and above; from the canonical template on the free tier)
 user_invocable: true
 args: "[project_id (uppercase 3-6 chars) or 'add-component <component-name>' for existing project]"
 ---
 
 # Onboard Project v2 — Bootstrap a Kvendra project end-to-end
 
-Creates the full structure of a new project (or a new component for an existing project) in the Kvendra KB, generates a canonical `CLAUDE.md` from the canonical template STD (found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]`), and applies the schema conventions documented in `help({topic:"workspace-layout"})`. Soft orchestrator — opens a TXN to bundle creates but does NOT delegate to other v3 subagents.
+Creates the full structure of a new project (or a new component for an existing project) in the Kvendra KB, generates the project's `CLAUDE.md` — on Pro and above with the Kvendra server's `boot_file` tool, which builds it from the KB (`help({topic:"boot"})`); on the free tier from the canonical template STD (found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]`) — and applies the schema conventions documented in `help({topic:"workspace-layout"})`. Soft orchestrator — opens a TXN to bundle creates but does NOT delegate to other v3 subagents.
 
 The skill **auto-detects** the engine tier via `whoami` and **does not ask the user** for information that can be inferred from the environment.
 
@@ -133,6 +133,17 @@ writes are enabled while the trial is active", and never say the account
 error) is still reported as an error, with its message. The first session after onboarding follows the same rule.
 
 Record the resolved tier — it will be written to `CLAUDE.md` (section Project, `tier:` flag) verbatim. NEVER ask the user a tier that `whoami` already returned authoritatively.
+
+**Boot file path.** Look for a `boot_file` tool on the Kvendra server (load
+its deferred tools first):
+- **Listed** (Pro and above) → **boot_file path**: the engine generates
+  `CLAUDE.md` from the KB (Step 6, path B). The Particulars are pointers in
+  `PRJ.metadata.boot_notes`, never free text in the file.
+- **Not listed** (free tier on `kvendra-platform`, or an engine without it)
+  → **template path**: the skill renders the canonical template (Step 6,
+  path A), as before.
+
+Record the path; Steps 3, 5, 6 and 7 branch on it.
 
 If `whoami` does not return — or if the broker / MCP is unreachable — apply the fail-safe per `PAT-KVD-2CBB6D` L3: STOP and notify the user with the canonical message (*"The Kvendra environment is not available. Reconnect before going on — working without Kvendra breaks more than it fixes."*). Do NOT attempt to onboard without a live KB connection.
 
@@ -437,7 +448,17 @@ Free-form prompt: anything cross-cutting that affects the agent's reasoning and 
 - Atypical operational constraints.
 - Key contacts.
 
-This goes verbatim under `## Particulars` in the generated CLAUDE.md (the template heading; never write the legacy Spanish `## Particularidades` for a new project). <!-- lint-allow-es -->
+**Template path**: this goes verbatim under `## Particulars` in the generated CLAUDE.md (the template heading; never write the legacy Spanish `## Particularidades` for a new project). <!-- lint-allow-es -->
+
+**boot_file path**: the file carries only pointers, so each item goes to the
+KB first: a rule becomes a project STD (created in Step 5), any other fact
+goes to the PRJ `content` under `## Particulars`, and a private or per-machine
+value becomes a `{{cfg:<key>}}` / `{{lvr:<key>}}` reference (see "Private
+values" and "Local values" in Step 5). Then propose one pointer line per item
+the agent must see at session start — `<short label>: <ENTITY-ID>`, a
+reference or a help topic, never the rule itself — for
+`PRJ.metadata.boot_notes` (at most 12 lines of 300 characters). Show the list
+and the KB entity each line points to, and ask the user to confirm it.
 
 ## Step 4 — Open a TXN
 
@@ -547,6 +568,7 @@ each one before writing any entity:
        ],
        owner_handle: <whoami or asked>,
        workspace_layout: <answered>,
+       boot_notes: [ "<pointer line>", ... ],   // boot_file path only (Step 3)
        updated_by: "skill:onboard-project"
      },
      txn_id
@@ -601,7 +623,9 @@ each one before writing any entity:
 3. **Initial STD-DEPLOY-PROCESS stub** (optional, recommended for backend/frontend components):
    `STD-<PROJECT_ID>-<COMP>-DEPLOY-PROCESS` with a placeholder Steps section the owner fills later. Without it, the future `kvendra-skills:deploy` skill (REQ-KVD-SKILLS-629F77 Fase 3) cannot run for that component.
 
-## Step 6 — Generate CLAUDE.md from the canonical template
+## Step 6 — Generate CLAUDE.md
+
+### Path A — template (free tier, no `boot_file`)
 
 1. Read the canonical template STD from the KB, found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]` (or read the local file `kvendra-skills/plugins/kvendra-skills/CLAUDE.md.template` if running offline against Platform self-host).
 2. Render with substitutions:
@@ -612,6 +636,31 @@ each one before writing any entity:
 4. Write the template text as is: the fail-safe `Canonical message:` line stays in English and the last section heading is `## Particulars`, as the template ships them. Do not translate any line for a new project; the generated CLAUDE.md is all English.
 5. Write the resulting file to `<cwd>/CLAUDE.md` (only in new-project mode — in add-component mode the existing CLAUDE.md is preserved).
 6. **Do NOT overwrite** an existing CLAUDE.md without `--force`. If one exists, show the diff and ask the user.
+
+### Path B — `boot_file` (Pro and above)
+
+`boot_file` reads the active PRJ, so on this path Step 6 runs **after**
+Step 8 (`txn_activate`). Only in new-project mode; in add-component mode the
+existing CLAUDE.md is preserved (point the user to `/sync-claudemd` if
+`boot_check` reports it stale).
+
+1. Call `boot_file({ project_id: "<PROJECT_ID>", client: "claude" })`.
+2. Read its `warnings` by index: a note left out (`NOTE_INVALID`,
+   `NOTE_OVER_CAP`, `NOTE_PRIVATE_VALUE`, `NOTE_IMPORTED_ID`) or served
+   without a pointer (`NOTE_WITHOUT_POINTER`) is fixed in
+   `PRJ.metadata.boot_notes` with a guarded update (`entity_get` the PRJ,
+   then `entity_update` with `expected_version`), and `boot_file` is called
+   again.
+3. If `<cwd>/CLAUDE.md` already exists, never replace it silently: call
+   `boot_check` with it (`kind: "boot"`), show each local line that is not in
+   `content` with its `next_step`, and ask the user to move it to the KB
+   (its pointer to `boot_notes`) or drop it, as `sync-claudemd` Step B4
+   does. Then show the diff and ask before writing. Keep a copy as
+   `CLAUDE.md.bak` unless git holds it with no local changes.
+4. Write `content` to `<cwd>/CLAUDE.md` exactly as served. Do not render or
+   translate any line: the engine owns the template. Private-value
+   references stay unresolved (the served file carries the
+   `kvendra:private-refs` line when it has one).
 
 ## Step 6.5 — Materialise `.kvendra-protected` (broker policy)
 
@@ -638,11 +687,14 @@ Verify the component profile (`component_type` → required entities):
 - `frontend`: CMP + at least 1 IF (interfaces_consumed).
 - `infra` / `docs`: CMP only.
 
-Run a smoke verification of the rendered CLAUDE.md:
+Run a smoke verification of the rendered CLAUDE.md (template path):
 - File size ≤40 lines.
 - 3 sections present with markers (`KVENDRA:MANUAL`, `KVENDRA:PROJECT`, `## Particulars` unmarked).
 - `tier` flag is valid (free|pro|team|enterprise).
-- `manual_version` matches the canonical template STD's `metadata.manual_version`.
+- `manual_version` matches the canonical template: the plugin's `CLAUDE.md.template`, or the STD's `metadata.free_tier_manual_version` (its `metadata.manual_version` names the engine's 2.0 boot file).
+
+On the boot_file path the file is written after Step 8; verify it there:
+`boot_check` with the written file reports no `BOOT_FILE_STALE`.
 
 ## Step 8 — Activate or cancel the TXN
 
@@ -660,6 +712,9 @@ Report them in the `Proposals:` / `Rejected:` output lines and keep every
 claim that depends on a proposed entity (REL changelog, `fulfills`,
 `implements` targets, follow-up steps) out of the completed list: list it
 as pending instead.
+
+On the boot_file path, run Step 6 path B now (the PRJ is active), then its
+`boot_check` verification (Step 7).
 
 If anything failed or the user cancels:
 ```
@@ -695,9 +750,9 @@ is NOT listed under "Entities created".)
 
 ### CLAUDE.md generated
 - Path: <cwd>/CLAUDE.md
+- Source: boot_file (template_version 2.0, sha256 <hash>, notes served <N>) | template (manual_version 1.1)
 - Lines: <N> (target ≤40)
 - Sections: 3/3 (Manual marked, Project marked, Particulars present)
-- manual_version: 1.0
 - tier: <tier>
 
 ### Verified against GLO
@@ -706,8 +761,8 @@ is NOT listed under "Entities created".)
 
 ### Next steps
 - Open the first REQ for the project: `/requirements-analyst <description>`
-- Sync the CLAUDE.md whenever the canonical template evolves: `/sync-claudemd <PROJECT_ID>`
-- Lint the CLAUDE.md for conformance: `/lint-claudemd`
+- Pro and above: the bootstrap calls `boot_check`; when it reports `BOOT_FILE_STALE`, `/sync-claudemd <PROJECT_ID>` writes the new `boot_file` content. Project notes go to `PRJ.metadata.boot_notes` as pointers, never to the file.
+- Free tier: sync the CLAUDE.md whenever the canonical template evolves (`/sync-claudemd <PROJECT_ID>`) and lint it for conformance (`/lint-claudemd`).
 - (Add-component mode only) Define STD-DEPLOY-PROCESS for the new component so the generic deploy skill can run.
 - (Only if local variables were declared) Owner, in your own terminal: `kvendra vars set <key> --type <type>` for each key listed in `local_vars_handoff`; then `/env-check` (check 11).
 ```
