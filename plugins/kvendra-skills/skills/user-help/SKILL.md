@@ -201,8 +201,12 @@ DOCUMENTATION
 CONFIGURATION
   /env-check              Verifies environment (MCPs, tools, skills)
   /onboard-project        Project setup (interactive, KB-driven)
-  /sync-claudemd          Regenerate CLAUDE.md from canonical template
-  /lint-claudemd          Verify CLAUDE.md conforms to template
+  /sync-claudemd          Materialise .kvendra-protected (--policy-only);
+                          write CLAUDE.md (Pro+: from boot_file, the
+                          CLAUDE.md part is deprecated; free: from the
+                          canonical template)
+  /lint-claudemd          Deprecated on Pro+ (runs boot_check); free tier:
+                          verify CLAUDE.md conforms to template
   /version                Show installed plugin version and capabilities
   /k-notes [list]         Send feedback (suggestion, idea, question, bug,
                           praise) to the Kvendra team after showing the
@@ -391,6 +395,9 @@ KVENDRA TOOLS (hosted; a self-hosted Platform server exposes a subset)
   private_value_resolve  Resolve private-value keys (batch <= 50, hosted)
   k_note_submit / k_note_list   Send a note to the Kvendra team / list your
                        notes and replies (hosted Pro+, used by /k-notes)
+  boot_file / boot_check   Generate the boot file (CLAUDE.md, AGENTS.md,
+                       GEMINI.md) from the KB / check it and local notes
+                       against the KB (hosted Pro+, help topic boot)
 
 REQUIREMENTS (kvendra-skills 2.0.0)
   The skills need the tool `work` on the Kvendra server and stop before
