@@ -22,7 +22,7 @@ A skill that creates ISSUEs meant for the pipeline must comply with `plugins/kve
 
 ### Minimal `SKILL.md` template
 
-A skill that writes work (tasks, specifications, notes, project releases) does it with the engine tool `work` and carries the `kvendra:work-cycle v1` block right before its `## External-execution policy` section (CI check 6).
+A skill that writes work (tasks, specifications, notes, test runs, releases) does it with the engine tool `work` and carries the `kvendra:work-cycle v2` block right before its `## External-execution policy` section (CI check 6).
 
 ````markdown
 ---
@@ -284,10 +284,10 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    server»: engine calls use the bare tool name and the client adds its own
    prefix) is required in every skill; it sits right before
    `## Kvendra rules (summary)`, or before `## External-execution policy`
-   in a skill without that section. The `kvendra:work-cycle v1` block («Work
-   cycle»: the ops of the engine tool `work`, how to read its answers, the
-   evidence a closure cites, the shape of the tree, releases and enforced
-   gates) is required in every skill that calls `work({`; it sits right
+   in a skill without that section. The `kvendra:work-cycle v2` block («Work
+   cycle»: the ops of the engine tool `work`, how to read its answers, test
+   runs through `record_run` while the engine owns the evidence rules, the
+   shape of the tree, releases and enforced gates) is required in every skill that calls `work({`; it sits right
    before `## External-execution policy`, and its reference copy is
    `plugins/kvendra-skills/tests/pipeline-contract/work-cycle-block.md`
    (CI check 6). To change a block, change every carrier in the same PR.
@@ -305,11 +305,15 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    step of `.github/workflows/hook-tests.yml` (every PR) runs
    `plugins/kvendra-skills/tests/pipeline-contract/run.sh`. It checks the
    example ISSUEs of `PIPELINE-CONTRACT.md` (`fixtures/`) and the skills
-   contract over every `SKILL.md`: S1 the `kvendra:work-cycle v1` block in
+   contract over every `SKILL.md`: S1 the `kvendra:work-cycle v2` block in
    every skill that calls `work({`, byte-identical to `work-cycle-block.md`
    and right before `## External-execution policy`; S2 no `gate_log(`; S3 no
    "never blocks"; S4 no REL created directly as `released`; S5 no
-   `"type:task"` template tag. Each rule has its own fixtures under
+   `"type:task"` template tag; S6 no RUN or TEST written with
+   `entity_create` outside `run-shape-allow.txt` (and there, no
+   `passed:`/`failed:`/`commit:` keys); S7 no evidence rule of the engine
+   restated in a skill, and `metadata.evidence` only in
+   `evidence-field-allow.txt`. Each rule has its own fixtures under
    `skills-fixtures/`. Run it locally with `bash plugins/kvendra-skills/tests/pipeline-contract/run.sh`.
 
 All checks must pass for the PR to be merged.

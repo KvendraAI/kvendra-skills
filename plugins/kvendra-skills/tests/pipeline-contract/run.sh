@@ -29,6 +29,16 @@
 #   S4 rel_created_released   no entity_create( call (delimited by balancing ( ) from its opening
 #                             parenthesis, quotes skipped) holds both "REL" and status "released"
 #   S5 task_template_tag      no SKILL.md contains the string "type:task" with its quotes
+#   S6 own_run_shape          no entity_create( call (delimited as in S4) holds entity_type "RUN"
+#                             or "TEST", except in the skills listed in run-shape-allow.txt (runs
+#                             with no task: work record_run writes every other run); in those,
+#                             the call holds no key passed:, failed: or commit: (the engine's
+#                             typed keys only)
+#   S7 own_evidence_rule      no SKILL.md restates an evidence rule of the engine: "commit alone",
+#                             "not evidence", "one id per criterion" (any case), metadata.failed,
+#                             a status "released" write, "EVIDENCE_REQUIRED on"; and
+#                             metadata.evidence appears only in the skills listed in
+#                             evidence-field-allow.txt
 #
 # Output: PASS or FAIL per fixture and per rule, with file:line for each violation.
 # Exit code: 0 only if every fixture and every rule passes, 1 otherwise.
@@ -41,9 +51,11 @@ FIXTURES_DIR="$SCRIPT_DIR/fixtures"
 SKILLS_FIXTURES_DIR="$SCRIPT_DIR/skills-fixtures"
 SKILLS_DIR="$(cd "$SCRIPT_DIR/../../skills" && pwd)"
 BLOCK_REF="$SCRIPT_DIR/work-cycle-block.md"
-BLOCK_OPEN='<!-- kvendra:work-cycle v1 -->'
+BLOCK_OPEN='<!-- kvendra:work-cycle v2 -->'
 BLOCK_CLOSE='<!-- /kvendra:work-cycle -->'
 NEXT_HEADING='## External-execution policy'
+RUN_SHAPE_ALLOW="$SCRIPT_DIR/run-shape-allow.txt"
+EVIDENCE_FIELD_ALLOW="$SCRIPT_DIR/evidence-field-allow.txt"
 
 fail_total=0
 
@@ -91,8 +103,10 @@ if [ "$fail" -ne 0 ] || [ $((pass + fail)) -eq 0 ]; then fail_total=$((fail_tota
 
 # ---------------------------------------------------------------- part 2
 
-# Prints one line per S4 violation in a file: the line number of the entity_create( call.
-rel_released_lines() {
+# Prints one line per entity_create( call that S4 or S6 judge: "<line> <kind>", kind is
+# rel_released (S4), run_entity (a RUN or TEST) or run_keys (a RUN or TEST with passed:,
+# failed: or commit:).
+entity_create_hits() {
   jq -Rsr '
     . as $s
     | ($s | explode) as $c
@@ -116,9 +130,19 @@ rel_released_lines() {
       | . as $m
       | (call_end($m.offset + $m.length - 1) // ($n - 1)) as $e
       | $s[$m.offset:$e + 1] as $call
-      | select(($call | test("\"REL\"")) and ($call | test("status\\s*:\\s*\"released\"")))
-      | line($m.offset)
+      | line($m.offset) as $ln
+      | (if ($call | test("\"REL\"")) and ($call | test("status\\s*:\\s*\"released\""))
+         then "\($ln) rel_released" else empty end),
+        (if ($call | test("entity_type\\s*:\\s*\"(RUN|TEST)\""))
+         then (if ($call | test("(^|[^A-Za-z0-9_])(passed|failed|commit)\\s*:"))
+               then "\($ln) run_keys" else "\($ln) run_entity" end)
+         else empty end)
   ' "$1"
+}
+
+# 0 when the skill directory name $2 is a line of the allowlist file $1 (# comments ignored).
+allowed() {
+  [ -f "$1" ] && sed 's/#.*//; s/[[:space:]]//g' "$1" | grep -qxF "$2"
 }
 
 # Prints the S1 violation of a file, if any: "<line> <reason>".
@@ -148,9 +172,10 @@ work_cycle_violation() {
 
 # Prints one line per violation under a skills directory: "<code> <relative file>:<line> <detail>".
 skills_check() {
-  local dir="$1" f rel v ln
+  local dir="$1" f rel v ln kind skill hits
   for f in $(find "$dir" -name SKILL.md | sort); do
     rel="${f#$dir/}"
+    skill="$(basename "$(dirname "$f")")"
     v="$(work_cycle_violation "$f")"
     [ -n "$v" ] && echo "work_cycle_block $rel:${v%% *} ${v#* }"
     grep -nE 'gate_log\(|GATE_LOG_UNAVAILABLE' "$f" | cut -d: -f1 | while read -r ln; do
@@ -159,12 +184,28 @@ skills_check() {
     grep -niE 'never block(s|ing|ed)' "$f" | cut -d: -f1 | while read -r ln; do
       echo "never_blocks $rel:$ln"
     done
-    rel_released_lines "$f" | while read -r ln; do
-      [ -n "$ln" ] && echo "rel_created_released $rel:$ln"
+    hits="$(entity_create_hits "$f")"
+    printf '%s\n' "$hits" | while read -r ln kind; do
+      case "$kind" in
+        rel_released) echo "rel_created_released $rel:$ln" ;;
+        run_keys) echo "own_run_shape $rel:$ln passed:/failed:/commit: in a RUN or TEST" ;;
+        run_entity) allowed "$RUN_SHAPE_ALLOW" "$skill" || echo "own_run_shape $rel:$ln entity_create of a RUN or TEST (use work record_run)" ;;
+      esac
     done
     grep -nF '"type:task"' "$f" | cut -d: -f1 | while read -r ln; do
       echo "task_template_tag $rel:$ln"
     done
+    grep -niE 'commit alone|not evidence|one id per criterion' "$f" | cut -d: -f1 | while read -r ln; do
+      echo "own_evidence_rule $rel:$ln restates an evidence rule"
+    done
+    grep -nE 'metadata\.failed|status[[:space:]]*:[[:space:]]*"released"|EVIDENCE_REQUIRED on' "$f" | cut -d: -f1 | while read -r ln; do
+      echo "own_evidence_rule $rel:$ln restates an evidence rule"
+    done
+    if ! allowed "$EVIDENCE_FIELD_ALLOW" "$skill"; then
+      grep -nE 'metadata\.evidence([^_a-z]|$)' "$f" | cut -d: -f1 | while read -r ln; do
+        echo "own_evidence_rule $rel:$ln metadata.evidence outside evidence-field-allow.txt"
+      done
+    fi
   done
 }
 
@@ -189,7 +230,7 @@ if [ "$fail" -ne 0 ] || [ $((pass + fail)) -eq 0 ]; then fail_total=$((fail_tota
 
 echo "== Skills contract (skills/*/SKILL.md)"
 tree_out="$(skills_check "$SKILLS_DIR")"
-for rule in work_cycle_block gate_log never_blocks rel_created_released task_template_tag; do
+for rule in work_cycle_block gate_log never_blocks rel_created_released task_template_tag own_run_shape own_evidence_rule; do
   hits="$(printf '%s\n' "$tree_out" | grep "^$rule " || true)"
   if [ -z "$hits" ]; then
     echo "PASS $rule"

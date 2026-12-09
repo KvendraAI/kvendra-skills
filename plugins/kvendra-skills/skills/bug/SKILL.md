@@ -262,16 +262,16 @@ Otherwise, exactly:
 - No other wording, no emoji, no file headers or README lines in the target repository.
 <!-- /kvendra:attribution -->
 
-<!-- kvendra:work-cycle v1 -->
+<!-- kvendra:work-cycle v2 -->
 ## Work cycle (canonical block — edit it in every carrier or in none)
 
-- **The tool `work`.** Tasks, specifications, notes, decisions and project releases are written through the engine tool `work` on the Kvendra server: one call per op (`what_now`, `start_work`, `fill`, `pause`, `finish`, `confirm`, `capture`, `record_decision`, `resolve_review`, `release`, `create_structure`) with only the arguments of that op. An unknown key (for example `component_id`, `metadata`, `tags` or `updated_by`) is `INVALID_INPUT`, and `txn_id` is accepted only by `finish`, `confirm` and `release`. The contract of every op is `help({topic:"work"})`: read it before an op this skill does not show, or when an answer carries a code this skill does not explain. Never change the status of a task or a specification with `entity_update`.
-- **No `work`, no run.** If the Kvendra server does not list the tool `work`, stop before any write and tell the user: "kvendra-skills 2.0.0 needs the Kvendra tool `work`, and this session does not list it. Restart Claude Code, or run /mcp and reconnect the Kvendra server; if your Kvendra server has no `work`, keep kvendra-skills 1.35.x." There is no fallback to the 1.x flow.
-- **Answers.** Act in the same run on `next_step`, `missing`, `warnings[]` (each `{code, reason, missing, next_step}`), `hints[]`, `evidence_plan` and `advice_skipped`. An error (`{code, message, missing, next_step}`) wrote nothing: fix the input it names and retry once. `finish`, `confirm` and `release` write even when they warn: never repeat them to clear a warning; repair with `evidence_plan` (record the RUN, then cite it in the closed task with a guarded `entity_update`). Tell the user every `WAIVERS_RECORDED` and `RELEASE_WITH_WAIVERS`.
-- **Evidence.** Cite only the id of a TEST or RUN of this project that you created or read; never invent one, and a commit alone is not evidence. `finish` carries `evidence`, `criteria_evidence` with one entry per criterion of the specification (`"C1": "<RUN id>"`, `{"waive": "<reason, 5+ words>"}` only when the user decides it, or `"pending"` while another open task of the same specification covers it) and `txn_id` when the RUN is a draft of your TXN. A closure written with `entity_update` also lists its TEST or RUN ids in `metadata.evidence`. A discard (`finish` with `outcome: "wontfix"`) carries no `evidence`, no `criteria_evidence` and no `metadata.evidence` (the engine rejects `evidence` there with `INVALID_INPUT`): name the DOC or RUN that shows why in its `reason`; they keep their `affects` link to the task. `criteria_evidence` takes one id per criterion: the RUN that checks every part of it; never keep a second RUN for a criterion in other metadata.
+- **The tool `work`.** Tasks, specifications, notes, decisions, test runs and releases are written through the engine tool `work` on the Kvendra server: one call per op (`what_now`, `start_work`, `fill`, `pause`, `record_run`, `finish`, `confirm`, `capture`, `remember`, `record_decision`, `resolve_review`, `release`, `create_structure`) with only the arguments of that op. An unknown key (for example `component_id`, `metadata`, `tags` or `updated_by`) is `INVALID_INPUT`, and `txn_id` is accepted only by `record_run`, `finish`, `confirm` and `release`. The contract of every op is `help({topic:"work"})`: read it before an op this skill does not show, or when an answer carries a code this skill does not explain. Never change the status of a task or a specification with `entity_update`.
+- **No `work`, no run.** If the Kvendra server does not list the tool `work`, or its `op` does not offer `record_run`, or `release` takes no `component`, stop before any write and tell the user: "kvendra-skills 2.2 needs the Kvendra tool `work` with `record_run`, and this session does not list it. Restart Claude Code, or run /mcp and reconnect the Kvendra server; if your Kvendra server is older, keep kvendra-skills 2.1.x." There is no fallback: never write a test run or a release another way.
+- **Answers.** Act in the same run on `next_step`, `missing`, `warnings[]` (each `{code, reason, missing, next_step}`), `hints[]`, `evidence_plan`, `criteria_pending`, `criteria_autofilled`, `evidence_autofilled`, `autofill_skipped` and `advice_skipped`. An error (`{code, message, missing, next_step}`) wrote nothing: fix the input it names and retry once. `finish`, `confirm` and `release` write even when they warn: never repeat them to clear a warning; run the calls of `evidence_plan` (`record`, `prepare`, `retry`) as the engine wrote them, replacing only their `<markers>` with real values. Tell the user every `WAIVERS_RECORDED` and `RELEASE_WITH_WAIVERS`.
+- **Evidence belongs to the engine.** Record each test execution of an open task with `record_run` (`command` exactly as it ran, its real `result`, the `criteria` it checks for a feature, `ref` = the commit, `txn_id` of your TXN) before `finish`; `finish {run}` records and cites one run in the same call. `finish` cites the runs of the task by itself and says how in `criteria_autofilled`, `evidence_autofilled` and `autofill_skipped`. Give `evidence` or `criteria_evidence` only for a RUN id the validator chose, or for a decision: `"pending"` while another open task of the specification covers the criterion, `{"waive":"<reason, 5+ words>"}` only when the user decides it. What counts as evidence is the engine's rule (`help({topic:"gates"})`): never restate it, never judge it yourself, never invent an id. A discard (`finish` with `outcome: "wontfix"`) carries no evidence: name the DOC or RUN that shows why in its `reason`.
 - **Shape.** A feature task hangs from its specification (`part_of` the REQ, set by `fill`), and the specification from an epic or a roadmap; a link to an umbrella ISSUE is `derives_from`, never `part_of`. A smoke test, a synthetic check or a follow-up idea is a note (`capture`), not a task. A bug that is not a bug, or that cannot be reproduced, is closed with `finish` and `outcome: "wontfix"` plus a `reason` of 5+ words, never as `done`.
-- **Releases.** Confirm the member specifications before publishing. A project release is `work` `release`; a component release (`REL-<PROJ>-<COMP>-<VER>`) is created with `entity_create` in `planning`, gets its members with `part_of`, and only then moves to `released`. Never create a REL directly as `released`.
-- **Enforced gates.** Today `finish`, `confirm` and `release` only advise. When the engine enforces its gates, a closure, a `txn_activate` or a release can fail with `GATE_REJECTED`: nothing was written. Read its `code`, `problems`, `next_step` and `evidence_plan`, do what they name (record and cite the RUN, answer the criterion, confirm the specification) and retry, at most twice; then stop and report it on the first line. Never report a rejected write as done. After a production deploy, a release that did not end `released` is a blocker you report first, not a footnote.
+- **Releases.** Confirm the member specifications first. A project release and a component release are each one `work` `release` call; a component release gives `component` (the bare code) and is `REL-<PROJ>-<COMP>-<name>`. It takes over an open REL of that id that `work` did not create. Never create a REL as `released`, and never move one to `released` with `entity_update`.
+- **Enforced gates.** The gates only advise unless the workspace owner turns enforcement on. With it on, a closure, a `txn_activate` or a release can fail with `GATE_REJECTED`: nothing was written. Each problem carries `fix`, the one call that repairs it: run it with its `<markers>` replaced by real values, then repeat the rejected call unless the fix made the change itself, at most twice; then stop and report it on the first line. Never report a rejected write as done. After a production deploy, a release that did not end `released` is a blocker you report first, not a footnote.
 <!-- /kvendra:work-cycle -->
 
 ## External-execution policy
@@ -379,9 +379,8 @@ and returns per `work_id`: `commit`, `files`, `test_command`. `commit: blocked`
 ## PHASE 5 — Test and validation loop (max 3 iterations per bug)
 
 1. Launch `tester` with `mode: verify`, each `work_id`, its `test_command`,
-   `commit` and `check`, and `txn_id`. It records ONE RUN per execution
-   with `metadata {command, passed, failed, commit, criteria}` and returns
-   the run ids.
+   `commit` and `check`, and `txn_id`. It records each execution with
+   `record_run` and returns the run ids.
 2. Resolve the validator level: explicit user override > policy
    `validator_level_by_type` keyed by the change type (fix or hotfix;
    security → exhaustive) >
@@ -399,23 +398,25 @@ Keep **VALIDATED** (`work_id` → `check_run`) and **BLOCKED** (`work_id` → re
 - VALIDATED: `work({ op:"finish", work_id, evidence:"<check_run>", txn_id })`.
   A hotfix whose `expected` or `check` is still in `missing`
   (`due_at_finish`) carries them in the same call:
-  `fields:{ expected, check }`. Call it once everything is ready: the RUN
-  belongs to this project and this TXN, and it ran the check of this task.
-  `finish` writes even when it warns: never call it again to clear a
+  `fields:{ expected, check }`. The explicit `evidence` is the run the
+  validator chose; without it `finish` would cite the newest run of the
+  task. `finish` writes even when it warns: never call it again to clear a
   warning. Add every `warnings[]` entry and any `advice_skipped` to
-  GATE_WARNINGS, and repair what its `evidence_plan` names now (run the
-  check with `tester`, then cite the new RUN in the closed task with a
-  guarded `entity_update` of `metadata.evidence`).
+  GATE_WARNINGS, and repair what its `evidence_plan` names now: launch
+  `tester` with the check, no `work_id` and `no_record`, then run
+  `evidence_plan.record` and `evidence_plan.retry` exactly as the engine
+  wrote them, replacing only their markers.
 - `GATE_REJECTED` on `finish`: nothing was written. Follow the rule
-  **Enforced gates** of the Work cycle block (do what `next_step` and
-  `evidence_plan` name, retry at most twice); still rejected → the bug is
+  **Enforced gates** of the Work cycle block (run the `fix` of each
+  problem, retry at most twice); still rejected → the bug is
   BLOCKED with that code (paused below) and reported on the first line.
 - BLOCKED: `work({ op:"pause", work_id, reason:"<why it is blocked, 5+ words>" })`.
 - When the implementer listed KB entities to update (IF, STD, PAT), or
   GATE_WARNINGS is not empty: launch `updater` with those notes, `txn_id`,
   each closed `work_id` with its `check_run`, and `gate_warnings` (the
-  GATE_WARNINGS list). It writes drafts and evidence citations only; it
-  never changes task status.
+  GATE_WARNINGS list, each marked repaired or not). It writes drafts and
+  runs the engine's `evidence_plan` calls only; it never changes task
+  status.
 
 ### Follow-ups (notes)
 
@@ -433,8 +434,8 @@ engine's similarity check (as new-feature PHASE 7 does).
 entry is a relation not applied (show its `hint`); `warnings[]` carry
 `entity_id`: report them and add them to GATE_WARNINGS.
 
-`GATE_REJECTED` on `txn_activate`: nothing was activated. Follow its plan
-entity by entity (record or cite the evidence a draft lacks) and retry, at
+`GATE_REJECTED` on `txn_activate`: nothing was activated. Run the `fix` of
+each problem, entity by entity, and retry, at
 most twice; still rejected → **Cancel path**, and report it on the first
 line.
 

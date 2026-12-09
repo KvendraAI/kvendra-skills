@@ -69,6 +69,11 @@ txn_create, txn_activate, txn_cancel, txn_check_interrupted, work`
   `work` keeps its old tool list until it reconnects. A Kvendra server
   without `work` (for example an older self-hosted Kvendra Platform) stays on
   kvendra-skills 1.35.x: there is no 1.x fallback in 2.0.0.
+- `work` listed, but its `op` does not offer `record_run` or `release` takes
+  no `component` → **FAIL (stale work)**. Report: "kvendra-skills 2.2 needs
+  the Kvendra tool `work` with `record_run`, and this session does not list
+  it. Restart Claude Code, or run /mcp and reconnect the Kvendra server; if
+  your Kvendra server is older, keep kvendra-skills 2.1.x."
 - Another essential tool missing → **FAIL** with the list: reconnect with
   `/mcp`.
 
@@ -389,7 +394,7 @@ EOF
 | # | Component | Status | Detail |
 |---|-----------|--------|--------|
 | 1 | Kvendra server (KB) | OK / NEEDS_AUTH / FAIL / WARN (plugin server hidden) | <state> |
-| 2 | Essential KB tools + `work` | OK / FAIL (no work) / FAIL (<missing>) / WARN (<optional tools missing, or no private-values topic>) | <missing list> |
+| 2 | Essential KB tools + `work` | OK / FAIL (no work) / FAIL (stale work) / FAIL (<missing>) / WARN (<optional tools missing, or no private-values topic>) | <missing list> |
 | 3 | KB read test | OK / FAIL | <N projects / error> |
 | 4 | MCP kvendra (broker) | OK / FAIL | <cause> |
 | 5 | 7 broker primitives | OK / N/7 / N/A | <missing list> |

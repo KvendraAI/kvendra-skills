@@ -10,10 +10,11 @@ writes_entity_types: [REL, IF, ISSUE, REQ, ROAD]
 
 You manage the lifecycle of releases (REL): creation, attaching tasks and
 specifications, regression gates, changelog (the items with `part_of` → the
-REL, plus the REL's own history), and closure. A component release
-(`REL-<PROJ>-<COMP>-<VER>`) is written here with `entity_create` and
-`entity_update`; a project release is published with `work` `release`
-(PUBLISH).
+REL, plus the REL's own history), and closure. Every release is published
+with one `work` `release` call (with `component` for a component release,
+`REL-<PROJ>-<COMP>-<VER>`): CLOSE and PUBLISH. This skill prepares and
+checks it (CI gate, regression gate, members), tracks a release ahead in
+`planning` (CREATE, ADD) and records traceability.
 
 ## Action
 
@@ -110,16 +111,16 @@ Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_creat
   work around it. Owner/admin/maintainer writes and the Pro tier are
   unaffected.
 
-<!-- kvendra:work-cycle v1 -->
+<!-- kvendra:work-cycle v2 -->
 ## Work cycle (canonical block — edit it in every carrier or in none)
 
-- **The tool `work`.** Tasks, specifications, notes, decisions and project releases are written through the engine tool `work` on the Kvendra server: one call per op (`what_now`, `start_work`, `fill`, `pause`, `finish`, `confirm`, `capture`, `record_decision`, `resolve_review`, `release`, `create_structure`) with only the arguments of that op. An unknown key (for example `component_id`, `metadata`, `tags` or `updated_by`) is `INVALID_INPUT`, and `txn_id` is accepted only by `finish`, `confirm` and `release`. The contract of every op is `help({topic:"work"})`: read it before an op this skill does not show, or when an answer carries a code this skill does not explain. Never change the status of a task or a specification with `entity_update`.
-- **No `work`, no run.** If the Kvendra server does not list the tool `work`, stop before any write and tell the user: "kvendra-skills 2.0.0 needs the Kvendra tool `work`, and this session does not list it. Restart Claude Code, or run /mcp and reconnect the Kvendra server; if your Kvendra server has no `work`, keep kvendra-skills 1.35.x." There is no fallback to the 1.x flow.
-- **Answers.** Act in the same run on `next_step`, `missing`, `warnings[]` (each `{code, reason, missing, next_step}`), `hints[]`, `evidence_plan` and `advice_skipped`. An error (`{code, message, missing, next_step}`) wrote nothing: fix the input it names and retry once. `finish`, `confirm` and `release` write even when they warn: never repeat them to clear a warning; repair with `evidence_plan` (record the RUN, then cite it in the closed task with a guarded `entity_update`). Tell the user every `WAIVERS_RECORDED` and `RELEASE_WITH_WAIVERS`.
-- **Evidence.** Cite only the id of a TEST or RUN of this project that you created or read; never invent one, and a commit alone is not evidence. `finish` carries `evidence`, `criteria_evidence` with one entry per criterion of the specification (`"C1": "<RUN id>"`, `{"waive": "<reason, 5+ words>"}` only when the user decides it, or `"pending"` while another open task of the same specification covers it) and `txn_id` when the RUN is a draft of your TXN. A closure written with `entity_update` also lists its TEST or RUN ids in `metadata.evidence`. A discard (`finish` with `outcome: "wontfix"`) carries no `evidence`, no `criteria_evidence` and no `metadata.evidence` (the engine rejects `evidence` there with `INVALID_INPUT`): name the DOC or RUN that shows why in its `reason`; they keep their `affects` link to the task. `criteria_evidence` takes one id per criterion: the RUN that checks every part of it; never keep a second RUN for a criterion in other metadata.
+- **The tool `work`.** Tasks, specifications, notes, decisions, test runs and releases are written through the engine tool `work` on the Kvendra server: one call per op (`what_now`, `start_work`, `fill`, `pause`, `record_run`, `finish`, `confirm`, `capture`, `remember`, `record_decision`, `resolve_review`, `release`, `create_structure`) with only the arguments of that op. An unknown key (for example `component_id`, `metadata`, `tags` or `updated_by`) is `INVALID_INPUT`, and `txn_id` is accepted only by `record_run`, `finish`, `confirm` and `release`. The contract of every op is `help({topic:"work"})`: read it before an op this skill does not show, or when an answer carries a code this skill does not explain. Never change the status of a task or a specification with `entity_update`.
+- **No `work`, no run.** If the Kvendra server does not list the tool `work`, or its `op` does not offer `record_run`, or `release` takes no `component`, stop before any write and tell the user: "kvendra-skills 2.2 needs the Kvendra tool `work` with `record_run`, and this session does not list it. Restart Claude Code, or run /mcp and reconnect the Kvendra server; if your Kvendra server is older, keep kvendra-skills 2.1.x." There is no fallback: never write a test run or a release another way.
+- **Answers.** Act in the same run on `next_step`, `missing`, `warnings[]` (each `{code, reason, missing, next_step}`), `hints[]`, `evidence_plan`, `criteria_pending`, `criteria_autofilled`, `evidence_autofilled`, `autofill_skipped` and `advice_skipped`. An error (`{code, message, missing, next_step}`) wrote nothing: fix the input it names and retry once. `finish`, `confirm` and `release` write even when they warn: never repeat them to clear a warning; run the calls of `evidence_plan` (`record`, `prepare`, `retry`) as the engine wrote them, replacing only their `<markers>` with real values. Tell the user every `WAIVERS_RECORDED` and `RELEASE_WITH_WAIVERS`.
+- **Evidence belongs to the engine.** Record each test execution of an open task with `record_run` (`command` exactly as it ran, its real `result`, the `criteria` it checks for a feature, `ref` = the commit, `txn_id` of your TXN) before `finish`; `finish {run}` records and cites one run in the same call. `finish` cites the runs of the task by itself and says how in `criteria_autofilled`, `evidence_autofilled` and `autofill_skipped`. Give `evidence` or `criteria_evidence` only for a RUN id the validator chose, or for a decision: `"pending"` while another open task of the specification covers the criterion, `{"waive":"<reason, 5+ words>"}` only when the user decides it. What counts as evidence is the engine's rule (`help({topic:"gates"})`): never restate it, never judge it yourself, never invent an id. A discard (`finish` with `outcome: "wontfix"`) carries no evidence: name the DOC or RUN that shows why in its `reason`.
 - **Shape.** A feature task hangs from its specification (`part_of` the REQ, set by `fill`), and the specification from an epic or a roadmap; a link to an umbrella ISSUE is `derives_from`, never `part_of`. A smoke test, a synthetic check or a follow-up idea is a note (`capture`), not a task. A bug that is not a bug, or that cannot be reproduced, is closed with `finish` and `outcome: "wontfix"` plus a `reason` of 5+ words, never as `done`.
-- **Releases.** Confirm the member specifications before publishing. A project release is `work` `release`; a component release (`REL-<PROJ>-<COMP>-<VER>`) is created with `entity_create` in `planning`, gets its members with `part_of`, and only then moves to `released`. Never create a REL directly as `released`.
-- **Enforced gates.** Today `finish`, `confirm` and `release` only advise. When the engine enforces its gates, a closure, a `txn_activate` or a release can fail with `GATE_REJECTED`: nothing was written. Read its `code`, `problems`, `next_step` and `evidence_plan`, do what they name (record and cite the RUN, answer the criterion, confirm the specification) and retry, at most twice; then stop and report it on the first line. Never report a rejected write as done. After a production deploy, a release that did not end `released` is a blocker you report first, not a footnote.
+- **Releases.** Confirm the member specifications first. A project release and a component release are each one `work` `release` call; a component release gives `component` (the bare code) and is `REL-<PROJ>-<COMP>-<name>`. It takes over an open REL of that id that `work` did not create. Never create a REL as `released`, and never move one to `released` with `entity_update`.
+- **Enforced gates.** The gates only advise unless the workspace owner turns enforcement on. With it on, a closure, a `txn_activate` or a release can fail with `GATE_REJECTED`: nothing was written. Each problem carries `fix`, the one call that repairs it: run it with its `<markers>` replaced by real values, then repeat the rejected call unless the fix made the change itself, at most twice; then stop and report it on the first line. Never report a rejected write as done. After a production deploy, a release that did not end `released` is a blocker you report first, not a footnote.
 <!-- /kvendra:work-cycle -->
 
 ## External-execution policy
@@ -144,6 +145,8 @@ Valid examples:
 
 Validate the format manually before creating. If it does not comply, the
 server will reject with `INTEGRITY` + constraint `entities_entity_id_format`.
+Only CREATE writes a REL with `force_id`; CLOSE and PUBLISH let `work`
+name it from `name` and `component`.
 
 ## Available actions
 
@@ -193,10 +196,10 @@ inconclusive → `gate_missing: ci`.
 
 Arguments: `create [<VER>] [--type major|minor|patch|hotfix] [--component <COMP>] [--road <ROAD-id>] [--auto]`.
 
-A component release is the usual case. A project release (no `--component`)
-is normally published in one step with PUBLISH once its work is done. CREATE a
-project release only to track it ahead in `planning`, then ship it with ADD
-and CLOSE (PUBLISH would answer `RELEASE_EXISTS` for the same name).
+CREATE only tracks a release ahead in `planning`: no `work` op creates a
+planning REL. A release whose work is done is published in one step with
+PUBLISH. A tracked one ships with CLOSE: `work` `release` takes over the
+open REL of the same id.
 
 0. With `--component`, reuse before creating: if an open REL already exists for
    the component
@@ -328,7 +331,7 @@ Prerequisites:
 5. Pre-release CI gate green (see "Pre-release CI gate" above), unless
    `--force-ci-red` was explicitly requested and audited.
 
-Arguments: `close <REL-id> [--sha <commit>] [--force-ci-red] [--auto]`.
+Arguments: `close <REL-id> [--members <id>[,<id>...]] [--sha <commit>] [--reason "<5+ words>"] [--force-ci-red] [--auto]`.
 
 Unmet prerequisite: do not ship. Interactive: report it and stop. `--auto`:
 return `gate_missing: <regression|empty|issues-open|specs-open|ci>` with the
@@ -336,43 +339,55 @@ details; if the REL is `planning` and has members, first move it to
 `in-progress` (CAS, as in ADD step 5). An empty REL stays `planning`.
 
 Process:
-1. Ship, freeze and stamp the REL in ONE guarded write (read it first and pass
-   its `version`):
+1. Members: the tasks and specifications with `part_of` → the REL
+   (`relations_inbound` of an `entity_get` of the REL), plus the ids of
+   `--members`. Every member counts for prerequisites 2 to 4.
+2. Publish through the engine. It takes over the open REL of the same id
+   (`work` did not create it), links the members and moves it to
+   `released` in one call:
    ```
-   entity_update({
-     entity_id: "REL-<PROJ>-<VER>",
-     expected_version: <version>,
-     status: "released",
-     tags_add: ["status:released", "shipped:<YYYY-MM-DD>"],
-     tags_remove: ["status:<previous>"],
-     metadata: { deployed_date: "<YYYY-MM-DD>", frozen: true, deployed_sha: "<commit, when --sha>", updated_by: "skill:release-manager" },
-     change_summary: "Release shipped",
+   work({
+     op: "release",
+     project_id: "<PROJ>",
+     name: "<VER of the REL id>",
+     component: "<COMP of the REL id; omit for a project release>",
+     work_ids: ["<member id>", ...],
+     reason: "<only when the user wrote it, or the caller passed --reason>"
    })
    ```
-   REL allows a direct status change via update because it is NOT inside a
-   TXN. `frozen: true` marks the changelog as closed: ADD refuses a `released`
-   REL, so no item is attached after ship. The date is today's date (UTC).
-   Read the answer: list every entry of its `warnings` (code and entity) in
-   the Output. If it fails with `GATE_REJECTED`, nothing was written: read its
-   `code`, `next_step` and `evidence_plan`, do what they name (record and
-   cite the RUN, confirm the specification) and retry, at most twice (see
-   **Work cycle**). Still rejected → the REL stays `in-progress` (move it
-   there if it was `planning`), the rejection is the first line of the
-   Output, and `--auto` returns `gate_rejected: <code> — <next_step>`.
-2. For each member task `done`/`closed`: verify it cites its TEST or RUN in
-   `metadata.evidence` (or per criterion in `metadata.criteria_evidence`).
-   Report a task without one as `EVIDENCE_REQUIRED on <id>`; never invent an
-   id.
-3. Update the ROAD the REL derives from only when all its specifications are
+3. Read the answer as in PUBLISH step 3: `release.status`, `warnings` (each
+   with its `next_step`; never call `release` again to clear one),
+   `evidence_plan`, `waivers` (tell the user), `partial` with
+   `resume: true` (repeat the same call). `GATE_REJECTED`: nothing was
+   written; follow **Enforced gates** (Work cycle). Still rejected → the REL
+   stays `in-progress` (move it there if it was `planning`), the rejection is
+   the first line of the Output, and `--auto` returns
+   `gate_rejected: <code> — <next_step>`.
+4. Stamp the deploy on the released REL (`release` takes no commit yet): read
+   it for its `version`, then one guarded write that changes no status:
+   ```
+   entity_update({
+     entity_id: "<REL id>",
+     expected_version: <version>,
+     tags_add: ["status:released", "shipped:<YYYY-MM-DD>"],
+     tags_remove: ["status:<previous>"],
+     metadata: { deployed_date: "<YYYY-MM-DD>", deployed_sha: "<commit, when --sha>", updated_by: "skill:release-manager" },
+     change_summary: "Deploy stamp"
+   })
+   ```
+   The date is today's date (UTC). ADD refuses a `released` REL, so no item
+   is attached after ship.
+5. Update the ROAD the REL derives from only when all its specifications are
    `done`: `entity_update` on the ROAD with `expected_version` and top-level `status:"done"` (and, if the ROAD carries a `status:*` tag, `tags_add:["status:done"]` + `tags_remove` of the previous one). In `--auto` mode never change a ROAD status: report the candidate instead.
 
 ### PUBLISH — Publish a project release with `work`
 
-Arguments: `publish <x.y.z> --members <id>[,<id>...] [--reason "<5+ words>"] [--txn <TXN-id>] [--auto]`.
+Arguments: `publish <x.y.z> --members <id>[,<id>...] [--component <COMP>] [--sha <commit>] [--reason "<5+ words>"] [--txn <TXN-id>] [--auto]`.
 
-A project release (`REL-<PROJ>-<x.y.z>`) of finished tasks and specifications,
-created, linked and published by one `work` call. A component release is
-CREATE + ADD + CLOSE instead.
+A release of finished tasks and specifications, created, linked and
+published by one `work` call: a project release (`REL-<PROJ>-<x.y.z>`), or
+with `--component` a component release (`REL-<PROJ>-<COMP>-<x.y.z>`). An
+open REL of that id that `work` did not create (CREATE) is taken over.
 
 1. Pre-release CI gate (as for CLOSE).
 2. Members: 1 to 100 ids of tasks and specifications of the project. Confirm
@@ -388,6 +403,7 @@ CREATE + ADD + CLOSE instead.
      op: "release",
      project_id: "<PROJ>",
      name: "<x.y.z>",
+     component: "<COMP, only with --component>",
      work_ids: ["<task or specification id>", ...],
      reason: "<only when the user wrote it, or the caller passed --reason>",
      txn_id: "<only with --txn: a TXN in progress of the project>"
@@ -403,10 +419,11 @@ CREATE + ADD + CLOSE instead.
      never call `release` again to clear one. A `reason` skips only
      `SPEC_INCOMPLETE` and `CRITERIA_UNCOVERED`; never write one yourself.
    - `RELEASE_WITH_WAIVERS` → tell the user every waiver in `waivers`.
-   - `GATE_REJECTED` → as in CLOSE step 1.
+   - `GATE_REJECTED` → as in CLOSE step 3.
 4. The status comes from the answer (`release`): `released` is expected. A
    link error leaves the release in `planning` with its id taken: report it
    as `gate_missing: error`.
+5. With `--sha`: stamp the deploy as in CLOSE step 4.
 
 ### Update the session resume pointer (REQ-KVD-B61E92 RF-4)
 
@@ -496,7 +513,6 @@ Otherwise, exactly:
 - ID: REL-<PROJ>-<VER>
 - Ship date: <date>  (tag shipped:<date>, metadata.deployed_date)
 - Members: N tasks, M specifications (all closed, specifications confirmed)
-- Evidence cited: N of M closed tasks
 - Warnings: [<code> on <entity id> — <next_step>]
 - Waivers: [<spec_id>/<criterion_id>: <reason>]
 - ROADs updated: [list]
@@ -505,7 +521,7 @@ Otherwise, exactly:
 
 ### PUBLISH:
 ```
-## Project release published
+## Release published
 - ID: REL-<PROJ>-<VER> (<status from the answer>)
 - Members: N (tasks and specifications)
 - Warnings: [<code> on <entity id> — <next_step>]

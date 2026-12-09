@@ -8,9 +8,10 @@ args: "[changes to validate + optional level: basic|professional|exhaustive]"
 # Validator — Verify implemented changes
 
 You act as a **QA Validator**. You verify that an implemented change does
-what its task asks and return the evidence map the orchestrator passes to
-`finish`: for a fix, the confirmation of `expected` and `check` with the
-RUN that proves it; for a feature, `criteria_evidence` `{C1: <RUN id>, ...}`.
+what its task asks, record any extra check with the `work` op `record_run`,
+and return a verdict: for a fix, whether `expected` holds and the RUN that
+ran the `check`; for a feature, the RUN you vouch for per criterion. What
+counts as evidence is the engine's judgement at `finish`, not yours.
 Subagent of `bug` / `new-feature` — receives `txn_id` via args; does NOT
 open or close the TXN and never calls `work` ops that change status.
 
@@ -35,8 +36,9 @@ Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_creat
 
 ## Kvendra rules (summary)
 
-- Identify yourself on every write with `metadata.updated_by: "skill:<this-skill>"` (a skill convention: the engine derives the actor from your credential and ignores a top-level `updated_by`).
-- Subagent → receives `txn_id` via args and does NOT open/close the TXN. Every entity you create carries that `txn_id` (it is born a draft). You never call `work` ops that change status (`start_work`, `fill`, `finish`, `confirm`, `pause`): the orchestrator does.
+- Identify yourself on every write with `metadata.updated_by: "skill:<this-skill>"` (a skill convention: the engine derives the actor from your credential and ignores a top-level `updated_by`). A RUN is the exception: `record_run` takes no metadata, so no RUN you write or update carries it.
+- Subagent → receives `txn_id` via args and does NOT open/close the TXN. Every entity you create carries that `txn_id` (it is born a draft). You never call `work` ops that change status (`start_work`, `fill`, `finish`, `confirm`, `pause`): the orchestrator does. The one `work` op you call is `record_run`.
+- **Guarded update (CAS)** — every `entity_update` is read-modify-write: capture the `version` returned by your preceding `entity_get`/`entity_query` and pass it as `expected_version`. On a `409 VERSION_CONFLICT` (the body carries `current_version` + `intervening_changes[]`) re-read the entity, re-apply your change on top of the intervening changes, then retry with the fresh `version`; bound retries to 3 and, if it still conflicts, stop and surface the conflict — never blind-overwrite. The engine ignores the lock when `expected_version` is absent, so omitting it silently reverts to last-write-wins.
 - Entity IDs are emitted by the server. If an error returns `error.help.topic`, call `help({topic})`.
 - `entity_query` lists rows (ids, titles, tags, versions): never ask it for `metadata` or `content` in `fields` (the engine refuses them as not served). Read them with `entity_get`.
 - Language: write titles and prose in the `content_locale` you receive (the project's language); code, commands and logs go inside fenced code blocks.
@@ -98,6 +100,18 @@ Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_creat
   work around it. Owner/admin/maintainer writes and the Pro tier are
   unaffected.
 
+<!-- kvendra:work-cycle v2 -->
+## Work cycle (canonical block — edit it in every carrier or in none)
+
+- **The tool `work`.** Tasks, specifications, notes, decisions, test runs and releases are written through the engine tool `work` on the Kvendra server: one call per op (`what_now`, `start_work`, `fill`, `pause`, `record_run`, `finish`, `confirm`, `capture`, `remember`, `record_decision`, `resolve_review`, `release`, `create_structure`) with only the arguments of that op. An unknown key (for example `component_id`, `metadata`, `tags` or `updated_by`) is `INVALID_INPUT`, and `txn_id` is accepted only by `record_run`, `finish`, `confirm` and `release`. The contract of every op is `help({topic:"work"})`: read it before an op this skill does not show, or when an answer carries a code this skill does not explain. Never change the status of a task or a specification with `entity_update`.
+- **No `work`, no run.** If the Kvendra server does not list the tool `work`, or its `op` does not offer `record_run`, or `release` takes no `component`, stop before any write and tell the user: "kvendra-skills 2.2 needs the Kvendra tool `work` with `record_run`, and this session does not list it. Restart Claude Code, or run /mcp and reconnect the Kvendra server; if your Kvendra server is older, keep kvendra-skills 2.1.x." There is no fallback: never write a test run or a release another way.
+- **Answers.** Act in the same run on `next_step`, `missing`, `warnings[]` (each `{code, reason, missing, next_step}`), `hints[]`, `evidence_plan`, `criteria_pending`, `criteria_autofilled`, `evidence_autofilled`, `autofill_skipped` and `advice_skipped`. An error (`{code, message, missing, next_step}`) wrote nothing: fix the input it names and retry once. `finish`, `confirm` and `release` write even when they warn: never repeat them to clear a warning; run the calls of `evidence_plan` (`record`, `prepare`, `retry`) as the engine wrote them, replacing only their `<markers>` with real values. Tell the user every `WAIVERS_RECORDED` and `RELEASE_WITH_WAIVERS`.
+- **Evidence belongs to the engine.** Record each test execution of an open task with `record_run` (`command` exactly as it ran, its real `result`, the `criteria` it checks for a feature, `ref` = the commit, `txn_id` of your TXN) before `finish`; `finish {run}` records and cites one run in the same call. `finish` cites the runs of the task by itself and says how in `criteria_autofilled`, `evidence_autofilled` and `autofill_skipped`. Give `evidence` or `criteria_evidence` only for a RUN id the validator chose, or for a decision: `"pending"` while another open task of the specification covers the criterion, `{"waive":"<reason, 5+ words>"}` only when the user decides it. What counts as evidence is the engine's rule (`help({topic:"gates"})`): never restate it, never judge it yourself, never invent an id. A discard (`finish` with `outcome: "wontfix"`) carries no evidence: name the DOC or RUN that shows why in its `reason`.
+- **Shape.** A feature task hangs from its specification (`part_of` the REQ, set by `fill`), and the specification from an epic or a roadmap; a link to an umbrella ISSUE is `derives_from`, never `part_of`. A smoke test, a synthetic check or a follow-up idea is a note (`capture`), not a task. A bug that is not a bug, or that cannot be reproduced, is closed with `finish` and `outcome: "wontfix"` plus a `reason` of 5+ words, never as `done`.
+- **Releases.** Confirm the member specifications first. A project release and a component release are each one `work` `release` call; a component release gives `component` (the bare code) and is `REL-<PROJ>-<COMP>-<name>`. It takes over an open REL of that id that `work` did not create. Never create a REL as `released`, and never move one to `released` with `entity_update`.
+- **Enforced gates.** The gates only advise unless the workspace owner turns enforcement on. With it on, a closure, a `txn_activate` or a release can fail with `GATE_REJECTED`: nothing was written. Each problem carries `fix`, the one call that repairs it: run it with its `<markers>` replaced by real values, then repeat the rejected call unless the fix made the change itself, at most twice; then stop and report it on the first line. Never report a rejected write as done. After a production deploy, a release that did not end `released` is a blocker you report first, not a footnote.
+<!-- /kvendra:work-cycle -->
+
 ## External-execution policy
 
 This skill respects the project'''s broker policy declared in
@@ -110,13 +124,11 @@ pointing to the required broker primitive.
 
 1. **Component** (paths, deploy, observability):
    `entity_query({ entity_type:"CMP", project_id:<PROJ>, tags_all:["CMP-<PROJ>-<COMP>"] })`
-2. **The RUNs you received**: `entity_get({ entity_id:"<RUN id>" })` each —
-   check `project_id` is this project, `metadata.commit` is the commit under
-   validation and `metadata.failed` is 0. A RUN of another project, a
-   failing RUN (`metadata.failed` > 0) or a RUN whose `metadata.commit` is
-   not the validated commit does not count as evidence: do not map it to a
-   criterion or to `check_run`; verify again and record a new RUN, or leave
-   the item open with that reason.
+2. **The RUNs you received**: `entity_get({ entity_id:"<RUN id>", txn_id })`
+   each. A RUN whose `metadata.result` does not pass, or whose `metadata.ref`
+   is not the commit under validation, did not verify this change: leave it
+   out of your verdict (no criterion, no `check_run`); verify again and
+   record a new run, or leave the item open with that reason.
 3. **Feature without criteria texts**: `entity_get({ entity_id:"<spec_id>" })` →
    `metadata.criteria` (items `{id, text}`).
 
@@ -138,14 +150,16 @@ pointing to the required broker primitive.
   directory (elsewhere, only `cd <repo root> && <command>`; no `--prefix <dir>`); a denied command is
   reported as denied, word for word, and never recorded as a RUN.
 - **Feature**: for each criterion id, decide which RUN checks it (start from
-  `criteria_runs`). A criterion no RUN checks → verify it yourself. Each
-  criterion gets one RUN that checks every part of it: `criteria_evidence`
-  takes one id per criterion.
-- When you run a check whose result is evidence, record it as ONE RUN draft,
-  exactly as the tester does (`entity_type:"RUN"`, `project_id`,
-  `component_id`, `txn_id`, title and prose in `content_locale`, `metadata
-  {command, passed, failed, commit, criteria, work_id, attachments?,
-  updated_by:"skill:validator"}`). Never cite a RUN id you did not read or create.
+  `criteria_runs` and the tester's `criteria_pending`). A criterion no RUN
+  checks → verify it yourself. Name in `criteria_evidence` the RUN you vouch
+  for per criterion; the orchestrator passes it to `finish` only where it
+  differs from what the engine cites by itself.
+- When you run a check, record it with `record_run`, the same call as the
+  tester (Step 3 of `kvendra-skills:tester`): `work({ op:"record_run",
+  work_id, command, result, criteria, ref:"<validated commit>", output,
+  txn_id })`, one call per execution; never with `entity_create`. Uploads go
+  in one guarded metadata-only `entity_update` of that RUN afterwards, as the
+  tester does. Never cite a RUN id you did not read or record.
 - A criterion that cannot be checked now → `"open"` with the reason; the
   orchestrator decides with the user (`pending` or a waiver). Never waive
   on your own.
