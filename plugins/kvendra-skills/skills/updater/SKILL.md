@@ -180,7 +180,7 @@ for the report.
 ```
 entity_update({
   entity_id: "<source>",
-  expected_version: <version from Step 2>,
+  expected_version: <version from Step 2, or from your last write of it>,
   relations_add: [{ type: "consumes", target: "<target>" }],
   change_summary: "Added consumes → <target> (<txn_id>)",
   metadata: { updated_by: "skill:updater" }

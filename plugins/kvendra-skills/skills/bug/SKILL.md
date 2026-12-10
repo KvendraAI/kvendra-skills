@@ -298,6 +298,7 @@ use both. Subagents never call `start_work`,
 `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is this
 orchestrator's job. Report progress to the user after each phase.
 Launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel).
+Always launch `tester` and `validator` as subagents, even for a one-file change: they record the runs with `record_run`, and a phase you run inline records none. Never run their phases yourself.
 
 If a phase fails, follow the **Cancel path**.
 

@@ -238,7 +238,13 @@ entity_create({
 })
 ```
 
+A REL created inside a TXN changes version when `txn_activate` promotes it
+(1 → 2). Every later write to a REL (ADD, CLOSE, RETIRE) takes
+`expected_version` from an `entity_get` made right before it, never from the
+answer of the create or of an earlier write.
+
 A REL that already exists without its ROAD link gets it with
+`entity_get`, then
 `entity_update({ entity_id, expected_version, relations_add:[{ type:"derives_from", target:"<ROAD-id>" }], change_summary:"Linked to <ROAD-id>", metadata:{ updated_by:"skill:release-manager" } })`.
 
 ### STATUS — View the state of a release
@@ -266,8 +272,10 @@ Members are tasks (ISSUE) and specifications (REQ). A TEST or RUN is evidence,
 not a member, and a note (`metadata.kind:"note"`) is not work yet: refuse them
 and say why.
 
-1. Read the REL. Only a `planning` or `in-progress` REL accepts items; a
-   `released`/`closed` one is refused (report it; in `--auto` mode return
+1. Read the REL with `entity_get` and keep its `version` for step 5 (never
+   the version of the CREATE answer: `txn_activate` changed it). Only a
+   `planning` or `in-progress` REL accepts items; a `released`/`closed` one
+   is refused (report it; in `--auto` mode return
    `gate_missing: rel-open`).
 2. Read each item (`entity_get`, capture its `version`). Skip an item that
    already has `part_of` → this REL (idempotent).
@@ -300,7 +308,7 @@ and say why.
    the update can come back as a proposal: report it as pending approval, not
    linked.
 5. If the REL is still `planning`, move it to `in-progress` (work is now
-   attached): `entity_update({ entity_id:"REL-<PROJ>-<VER>", expected_version, status:"in-progress", tags_add:["status:in-progress"], tags_remove:["status:planning"], change_summary:"Work attached", metadata:{ updated_by:"skill:release-manager" } })`.
+   attached): `entity_update({ entity_id:"REL-<PROJ>-<VER>", expected_version:<version from step 1>, status:"in-progress", tags_add:["status:in-progress"], tags_remove:["status:planning"], change_summary:"Work attached", metadata:{ updated_by:"skill:release-manager" } })`.
 6. The `part_of` relation is the changelog entry: the REL's `relations_inbound`
    lists it from now on, and the item's history records the change.
 
@@ -336,7 +344,8 @@ Arguments: `close <REL-id> [--members <id>[,<id>...]] [--sha <commit>] [--reason
 Unmet prerequisite: do not ship. Interactive: report it and stop. `--auto`:
 return `gate_missing: <regression|empty|issues-open|specs-open|ci>` with the
 details; if the REL is `planning` and has members, first move it to
-`in-progress` (CAS, as in ADD step 5). An empty REL stays `planning`.
+`in-progress` (`entity_get` it for its current `version`, then as in ADD
+step 5). An empty REL stays `planning`.
 
 Process:
 1. Members: the tasks and specifications with `part_of` → the REL

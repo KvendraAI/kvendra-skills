@@ -287,6 +287,7 @@ For each PHASE, launch one Agent whose prompt asks it to run the skill
 context and the ids above. Capture its output (the machine-output block when
 the skill has one) and report progress. On failure: **Cancel path**.
 Launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel).
+Always launch `tester` and `validator` as subagents, even for a one-file change: they record the runs with `record_run`, and a phase you run inline records none. Never run their phases yourself.
 
 ---
 
@@ -596,7 +597,8 @@ its `next_step` says (guarded `entity_update`, `status:"done"` and a
     `work` takes it over); with none, the next version after the newest REL
     of the component (patch; minor for a new capability). `reason`, no
     `txn_id` and the answers: as in the project route below. Then stamp the
-    deploy on the REL: `entity_get` it for its `version`, and one guarded
+    deploy on the REL: `entity_get` it after the `release` call (which
+    changes its version) for its `version`, and one guarded
     `entity_update({ entity_id:"<REL id>", expected_version, metadata:{ deployed_sha:"<SHA>", deployed_date:"<YYYY-MM-DD>", updated_by:"skill:new-feature" }, change_summary:"Deploy stamp" })`
     that changes nothing else (`release` takes no commit yet).
   - **Project route** — otherwise:

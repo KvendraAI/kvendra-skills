@@ -39,6 +39,12 @@ Kvendra KB with the same content plus traceability links.
   (12 carriers).
 - `updater` no longer audits evidence: it runs the `evidence_plan` calls of
   the gate warnings not yet repaired.
+- `new-feature` and `bug` always launch `tester` and `validator` as
+  subagents, even for a one-file change: they are the ones that record the
+  runs with `record_run`.
+- `release-manager` (and the other skills that write a REL) take
+  `expected_version` from an `entity_get` made right before the write:
+  `txn_activate` gives a REL created in the transaction a new version.
 
 ### Removed
 - The skills' own evidence rules: the RUN metadata conventions
