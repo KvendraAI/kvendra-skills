@@ -1,0 +1,2 @@
+# S7 own_evidence_rule: skills that may name metadata.evidence, one directory name per line.
+incident-manager  # recovery evidence of an incident ISSUE (incidents are not on work yet)

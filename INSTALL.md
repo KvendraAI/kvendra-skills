@@ -94,6 +94,10 @@ things to know when you update from 1.x:
   A Kvendra server without `work` (for example an older self-hosted engine)
   needs kvendra-skills 1.35.x: there is no 1.x fallback in 2.0.0.
   `/kvendra-skills:env-check` checks both (check 2).
+- **kvendra-skills 2.2 also needs `work` `record_run`.** If the skills say
+  the session does not list it, the session keeps the tool list it had
+  before the engine gained it: restart Claude Code, or run `/mcp` and
+  reconnect. With an older Kvendra server, keep kvendra-skills 2.1.x.
 - **claude.ai Kvendra connector.** If you also connected Kvendra as a
   claude.ai connector on the same URL, Claude Code may hide the plugin server
   (often in headless `claude -p` sessions) and the skills then use the

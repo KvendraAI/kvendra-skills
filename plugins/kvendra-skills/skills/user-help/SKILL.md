@@ -172,9 +172,9 @@ SUBAGENTS (used by pipelines, also invocable)
   /planner                Technical spec against REQ/IF/ROAD/SLA/COST/ADR
   /implementer            Applies changes verifying IF/GLO/STD
   /validator              Verifies changes (3 levels)
-  /tester                 Runs tests and records RUN entries (draft)
+  /tester                 Runs tests and records each run (work record_run)
   /analyzer               Root cause + fix proposal
-  /updater                Coherence: relations, evidence citations
+  /updater                Coherence: relations, the engine's evidence plans
   /interface-validator    Naming in code vs IF and GLO
   /doc-indexer            Indexes docs as DOC entries + library super-index
 
@@ -182,8 +182,8 @@ OPERATIONS
   /deploy                 STD-driven deploy (reads STD-<PROJ>-<COMP>-DEPLOY-PROCESS)
   /regression             Regression suite + a fix task per failed
                           blocking test
-  /release-manager        Creates / manages / closes REL with SemVer;
-                          publishes project releases (work release)
+  /release-manager        Tracks / manages REL with SemVer; publishes
+                          project and component releases (work release)
   /onboard-project        Onboarding: PRJ + CMP + IF + GLO + ENV + REL
 
 DOCUMENTATION
@@ -220,8 +220,8 @@ CONFIGURATION
 WORK CYCLE (Kvendra KB, tool `work`)
 =====================================
 
-Tasks, specifications, notes, decisions and project releases are written
-through the Kvendra tool `work`. A task is an ISSUE in the KB: it persists
+Tasks, specifications, notes, decisions, test runs and releases are
+written through the Kvendra tool `work`. A task is an ISSUE in the KB: it persists
 across sessions.
 
 TREE
@@ -260,18 +260,20 @@ TYPICAL FLOW
   2. start_work     Start a task (or continue one, or promote a note)
   3. fill           Place it and add criteria (feature), or give its
                     expected behaviour and check (fix)
-  4. (work: change the code, run the tests, record a RUN)
-  5. finish         Close it citing the RUN; a feature cites one per
-                    criterion
+  4. record_run     Change the code, run the tests and record each run
+                    (command, result, criteria, commit)
+  5. finish         Close it; the engine cites the recorded runs by
+                    itself (per criterion for a feature)
   6. confirm        Close the specification once its tasks are done
   /to-do and the pipelines run these steps for you.
 
 ENGINE GATES
-  finish, confirm and release check evidence and criteria. Today they
-  advise: they write and return warnings with a next step, and the
-  skills act on them. When the engine enforces them, a write without
-  its evidence is rejected (GATE_REJECTED): the skills fix it and retry,
-  or stop and report it.
+  finish, confirm and release check evidence and criteria. They advise
+  unless the workspace owner turns enforcement on: they write and return
+  warnings with a next step, and the skills act on them. With
+  enforcement on, a write without its evidence is rejected
+  (GATE_REJECTED): each problem carries the call that fixes it; the
+  skills run it and retry, or stop and report it.
 
 AUTOMATIC CREATION
   - /bug: one fix task per confirmed bug; not a bug, or not
@@ -289,7 +291,8 @@ PIPELINES (Kvendra)
 ===================
 
 Both pipelines write their work through the tool `work` (see
-/user-help to-do) and keep their evidence (RUN entries) in a TXN.
+/user-help to-do) and record their test runs with `work record_run`,
+as drafts of a TXN.
 
 BUG PIPELINE (/bug)
   PHASE 1  functional-expert      Test plan (for an area)
@@ -299,8 +302,8 @@ BUG PIPELINE (/bug)
                                   bug | not a bug | not reproducible
   PHASE 4  implementer            Apply fixes
   PHASE 5  tester + validator     Test and verify (max 3 iter per bug)
-  PHASE 6  close each task        finish citing its RUN, or wontfix with
-                                  the reason; activate the TXN
+  PHASE 6  close each task        finish citing its check run, or wontfix
+                                  with the reason; activate the TXN
   A bug fix publishes no release by itself.
 
 FEATURE PIPELINE (/new-feature)
@@ -310,10 +313,10 @@ FEATURE PIPELINE (/new-feature)
   PHASE 1  planner                Spec (PAUSE)
   PHASE 2  implementer (backend)  Apply
   PHASE 3  deploy                 STD-driven deploy
-  PHASE 4  implementer (frontend) Apply + tester records RUNs (draft)
+  PHASE 4  implementer (frontend) Apply + tester records runs (record_run)
   PHASE 5  validator              Verify (max 3 iter); finish the task
-                                  with evidence per criterion, confirm
-                                  the specification
+                                  (the engine cites the runs per
+                                  criterion), confirm the specification
   PHASE 6  updater                KB coherence, activate the TXN
   PHASE 7  follow-ups             Captured as notes
   PHASE 8  release                Only after a production deploy
@@ -337,7 +340,7 @@ INCIDENTS (/incident-manager)
   Creates ISSUE type:incident with embedding ON (documented exception).
   Lifecycle: detected → investigating → mitigating → resolved →
              postmortem-done.
-  Closes with its evidence (RUN ids in metadata.evidence). Derived RUN
+  Closes citing the RUN ids of its recovery checks. Derived RUN
   and PAT are drafts of the incident TXN; follow-up requirements are
   captured as notes unless you ask for a specification.
 
@@ -364,9 +367,10 @@ ENTITY TYPES (20)
 
 KVENDRA TOOLS (hosted; a self-hosted Platform server exposes a subset)
   work                 The work cycle, one op per call: what_now,
-                       start_work, fill, pause, finish, confirm, capture,
-                       record_decision, resolve_review, release,
-                       create_structure. Contract: help({topic:"work"})
+                       start_work, fill, pause, record_run, finish,
+                       confirm, capture, remember, record_decision,
+                       resolve_review, release, create_structure.
+                       Contract: help({topic:"work"})
   entity_create        Create entity (auto-id)
   entity_update        Atomic update (change_summary required)
   entity_archive       Soft archive (reversible)

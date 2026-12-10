@@ -1,0 +1,5 @@
+# S6 own_run_shape: skills that may write a RUN or TEST with entity_create, one directory name
+# per line. Only runs with no open task to prove: every other run goes through work record_run.
+tester            # an exploratory run, a smoke test or a synthetic check (no work_id)
+regression        # the RUN of a regression suite (fulfills the REG)
+incident-manager  # a runbook RUN (mitigates the incident)

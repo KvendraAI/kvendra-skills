@@ -88,8 +88,10 @@ Every `skills/*/SKILL.md` keeps these rules. `run.sh` prints PASS or FAIL per ru
 
 | Rule | Code | What it checks |
 |---|---|---|
-| S1 | `work_cycle_block` | A SKILL.md that contains `work({` carries the `kvendra:work-cycle v1` block, closed and byte-identical to `tests/pipeline-contract/work-cycle-block.md`, right before the line `## External-execution policy`. A SKILL.md without `work({` that carries the block keeps it identical. |
+| S1 | `work_cycle_block` | A SKILL.md that contains `work({` carries the `kvendra:work-cycle v2` block, closed and byte-identical to `tests/pipeline-contract/work-cycle-block.md`, right before the line `## External-execution policy`. A SKILL.md without `work({` that carries the block keeps it identical. |
 | S2 | `gate_log` | No SKILL.md calls `gate_log(` or mentions `GATE_LOG_UNAVAILABLE`: the Kvendra server has no such tool. |
 | S3 | `never_blocks` | No SKILL.md says that a step never blocks (`never blocks`, `never blocking`, `never blocked`, any case): when the engine enforces its gates, a closure or a release can be rejected. |
-| S4 | `rel_created_released` | No `entity_create(` call holds both `"REL"` and `status: "released"`: a REL is created in `planning`, gets its members with `part_of`, and only then moves to `released`. |
+| S4 | `rel_created_released` | No `entity_create(` call holds both `"REL"` and `status: "released"`: a release is published with `work` `release`, which moves it to `released`. |
 | S5 | `task_template_tag` | No SKILL.md contains `"type:task"`: the 1.x task template whose tag left the criteria of a closure uncovered. |
+| S6 | `own_run_shape` | No `entity_create(` call (delimited as in S4) holds `entity_type: "RUN"` or `"TEST"`, except in the skills listed in `tests/pipeline-contract/run-shape-allow.txt` (runs with no task to prove); in those, the call holds no `passed:`, `failed:` or `commit:` key. Every other run goes through `work` `record_run`, which writes the shape the engine judges. |
+| S7 | `own_evidence_rule` | No SKILL.md restates an evidence rule of the engine: `commit alone`, `not evidence`, `one id per criterion` (any case), `metadata.failed`, a `status: "released"` write, `EVIDENCE_REQUIRED on`. `metadata.evidence` appears only in the skills listed in `tests/pipeline-contract/evidence-field-allow.txt`. What counts as evidence is `help({topic:"gates"})`. |

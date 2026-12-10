@@ -153,7 +153,7 @@ All are wire-public (see `IF-KVD-ENTERPRISE-004` in the Kvendra KB):
 | `whoami` | Identity + tier + role + auth_mode. |
 | `config_get` | Per-user / per-project config. |
 | `help` | Static protocol topics (`bootstrap`, `naming`, `txn`, `errors`, `work`, …). |
-| `work` | The work cycle, one op per call: `what_now`, `start_work`, `fill`, `pause`, `finish`, `confirm`, `capture`, `record_decision`, `resolve_review`, `release`, `create_structure`. kvendra-skills 2.0.0 needs it. |
+| `work` | The work cycle, one op per call: `what_now`, `start_work`, `fill`, `pause`, `record_run`, `finish`, `confirm`, `capture`, `remember`, `record_decision`, `resolve_review`, `release`, `create_structure`. kvendra-skills 2.0.0 needs it; 2.2 also needs `record_run` and `release` with `component`. |
 | `export` | Export your KB as a `tar.gz` archive (async job). |
 | `check_notifications` | Pull changes other writers made to entities you reserved, plus your dispute inbox. |
 | `raise_dispute` / `resolve_dispute` | Record and resolve a disagreement over an entity. |
