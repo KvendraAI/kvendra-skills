@@ -4,6 +4,97 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
+## [3.0.0] — 2026-12-11 — lint-claudemd retired; sync-claudemd is policy-only on Pro and above
+
+> Major release. One skill is removed (27 skills). No hook change. The plugin
+> server now sends the plugin's exact version, `X-Kvendra-Client:
+> kvendra-skills/3.0.0`, from a small local script run through Claude Code's
+> `headersHelper` instead of a static header (every 2.x release, 2.2.0
+> included, sent the static `kvendra-skills/2.0.0`), so expect to sign in
+> once more after updating to 3.0.0. Verified with Claude Code 2.1.345:
+> updating from 3.0.0 to a 3.0.1 test build kept the sign-in and the header
+> followed the version. `CLAUDE.md.template` does not change.
+> Everything in 2.2.0 stays, with its engine requirement (`work`
+> `record_run` and `release` with `component`).
+> Tracking: ISSUE-KVD-562FFE (criterion C5), decisions of ISSUE-KVD-206BA4;
+> the client header: ISSUE-KVD-15F315 (G7).
+
+### Breaking
+- **`lint-claudemd` is removed.** On Pro and above the Kvendra server's
+  `boot_check` tool replaces it: it checks the boot file and local notes
+  against the KB, and the bootstrap already calls it. On the free tier there
+  is no CLAUDE.md linter any more; the template is the plugin's
+  `CLAUDE.md.template` and the section "1.x (free tier)" of the canonical
+  template STD.
+- **`sync-claudemd` no longer writes `CLAUDE.md` on Pro and above**, with or
+  without flags: it only materialises `.kvendra-protected` from
+  `STD-{PROJ}-BROKER-POLICY`. The engine owns the boot file there:
+  `boot_check` reports `BOOT_FILE_STALE` and its `next_step` says to replace
+  the file with what `boot_file` serves (`help({topic:"boot"})`). The
+  2.1.0 `boot_file` path of `sync-claudemd` is removed with it.
+- **Sign in once more** after updating: `/mcp` → `kvendra-cloud` →
+  Authenticate (once per `KVENDRA_WS` account).
+
+### Changed
+- `onboard-project` keeps the 2.1.0 `boot_file` path on Pro and above and
+  handles an existing `CLAUDE.md` itself: it lists each local line that is
+  not in the KB with the `next_step` of `boot_check` and asks before moving
+  or dropping it.
+- `sync-claudemd` Step 2 (free tier) no longer points to `lint-claudemd`
+  when a marker is missing: it points to the template and `--force`.
+  Step 5 keeps its own post-write checks.
+- `user-help`, `env-check`, `release-manager`, the README, INSTALL.md
+  («Upgrading to 3.0.0») and the marketplace listing no longer mention
+  `lint-claudemd`; the skill count is 27.
+- `version`, `sync-claudemd` and INSTALL.md tell you to update the plugin
+  with `/plugin marketplace update kvendra-marketplace` instead of
+  `/plugin update kvendra-skills` (see Notes).
+- **The client header carries the real version (G7, ISSUE-KVD-15F315).**
+  `.mcp.json` no longer has a static `headers` block. Its `headersHelper`,
+  `sh scripts/client-header.sh`, runs when Claude Code connects the server:
+  the script only reads `.claude-plugin/plugin.json` and prints
+  `{"X-Kvendra-Client":"kvendra-skills/<version>"}` (for this release
+  `kvendra-skills/3.0.0`), or `{}` when it cannot read a valid x.y.z. It
+  never prints `Authorization`, so OAuth stays in use. Claude Code asks for a
+  new sign-in when a server's static headers change (observed when 2.0.0
+  added its header), so the command string is a constant relative path, the
+  same in every release, and the version is computed at connection time.
+  Verified with Claude Code 2.1.345 (RUN-KVD-65C262): a marketplace install
+  of 3.0.0 signed in with no prompt about the helper, and after updating to
+  a 3.0.1 test build the server stayed connected without a new sign-in and
+  sent `kvendra-skills/3.0.1`. The `lint-mcp-json` step «client header matches the plugin
+  version» now pins that: no `headers` key, the exact `headersHelper`
+  string, the script executable in git, its output equal to the plugin.json
+  version, and x.y.z without leading zeros.
+  `hook-tests` runs the new suite `tests/client-header/run.sh` (under
+  `/bin/sh`, `/bin/bash` and `dash`).
+
+### Notes
+- **The free tier loses its CLAUDE.md check.** `kvendra-platform` has no
+  `boot_check`, and nothing replaces `lint-claudemd` there: a hand-edited
+  `CLAUDE.md` with a broken marker, an invalid `tier` or a stale
+  `manual_version` is no longer reported. `sync-claudemd` still verifies the
+  file it writes (Step 5) and refuses a file with missing markers (Step 2).
+  To keep `lint-claudemd`, stay on kvendra-skills 2.2.0, the last release
+  that ships it.
+- Updating from 2.0.x or 2.1.x also brings the 2.2.0 changes: the session
+  must list `work` `record_run` (see [2.2.0] and INSTALL.md).
+- `sync-claudemd --policy-only` and the hook `block-unsafe-ops.sh` do not
+  change: the hook reads the `.kvendra-protected` that `sync-claudemd`
+  materialises, which is why `sync-claudemd` stays.
+- The repository's own `CLAUDE.md` still names `lint-claudemd` in its
+  Particulars. This release leaves it as it is on purpose: it is replaced
+  separately with the file `boot_file` generates.
+- **A client that does not run `headersHelper`** (for example a session that
+  uses a claude.ai Kvendra connector on the same URL instead of the plugin
+  server) sends its calls without `X-Kvendra-Client`, and they work as
+  before: the engine never blocks a call for a missing header. The same holds
+  when the script cannot read the version: it sends no header and calls work
+  the same.
+- **Updating the plugin.** In Claude Code 2.1.345 `/plugin update <plugin>`
+  does not exist; `/plugin marketplace update kvendra-marketplace` updates
+  the plugin (observed in the same release test).
+
 ## [2.2.0] — 2026-12-09 — The engine owns the evidence: test runs through `work` `record_run`, releases through `work` `release`
 
 > Minor release. Skill text and the pipeline-contract checker only: no new

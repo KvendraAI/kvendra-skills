@@ -26,7 +26,7 @@ In Claude Code:
 
 The `install` command:
 
-- Drops the 28 skills into `~/.claude/plugins/`.
+- Drops the 27 skills into `~/.claude/plugins/`.
 - Reads `.mcp.json` and adds the `kvendra-cloud` HTTP MCP server entry
   to `~/.claude.json`. The server is named `kvendra-cloud` (not
   `kvendra`) so it does not collide with users who already have a
@@ -75,6 +75,34 @@ Run any of the heavy-help skills to sanity-check the wiring:
 If a call is refused because of your plan, jump back to step 1 (see
 <https://app.kvendra.cloud/docs/troubleshooting/#forbidden-tier>).
 
+## Upgrading to 3.0.0
+
+kvendra-skills 3.0.0 removes `lint-claudemd`. To update, run
+`/plugin marketplace update kvendra-marketplace` (Claude Code 2.1.345 has no
+`/plugin update <plugin>`). Three things to know when you update from 2.x:
+
+- **Sign in once more.** The plugin server now sends the plugin's exact
+  version, `X-Kvendra-Client: kvendra-skills/3.0.0`, set at connection time
+  by a small local script that only reads the plugin's `plugin.json`
+  (Claude Code's `headersHelper`), instead of the static 2.x header.
+  Claude Code asks for a new sign-in when a server's static headers change
+  (observed when 2.0.0 added its header), so expect to run `/mcp`, pick
+  `kvendra-cloud` and choose Authenticate, once (once per `KVENDRA_WS`
+  account). The helper command is a constant string and the version is
+  computed at connection time. Verified with Claude Code 2.1.345: updating
+  from 3.0.0 to a 3.0.1 test build kept the sign-in and the header followed
+  the version.
+  If the script cannot read the version, it sends no header and calls work
+  the same.
+- **CLAUDE.md on Pro and above comes from the engine.** The Kvendra server's
+  `boot_file` tool generates it from the KB and `boot_check` checks it; the
+  bootstrap calls `boot_check` and its `next_step` says when to replace the
+  file. `/sync-claudemd` only materialises `.kvendra-protected` there. On the
+  free tier `/sync-claudemd` still regenerates CLAUDE.md from the template,
+  and there is no CLAUDE.md linter any more.
+- **From 2.0.x or 2.1.x:** 3.0.0 keeps the 2.2 changes, so it also needs
+  `work` `record_run` (see the 2.2 note in "Upgrading to 2.0.0" below).
+
 ## Upgrading to 2.0.0
 
 kvendra-skills 2.0.0 writes tasks, specifications, notes, decisions and
@@ -82,12 +110,12 @@ project releases through the Kvendra tool `work` (the work cycle). Three
 things to know when you update from 1.x:
 
 - **Sign in once more.** The plugin server now sends the header
-  `X-Kvendra-Client: kvendra-skills/2.0.0`. Claude Code stores the OAuth
-  credential under the server's type, URL and headers, so after the update
-  `kvendra-cloud` shows *Needs authentication*. Run `/mcp`, pick
-  `kvendra-cloud` and choose Authenticate, once (once per `KVENDRA_WS`
-  account). The header keeps that value for every 2.x release, so later 2.x
-  updates do not ask again.
+  `X-Kvendra-Client: kvendra-skills/2.0.0`. Claude Code asks for a new
+  sign-in when a server's static headers change (observed with this
+  release), so after the update `kvendra-cloud` shows *Needs
+  authentication*. Run `/mcp`, pick `kvendra-cloud` and choose
+  Authenticate, once (once per `KVENDRA_WS` account). The header keeps
+  that value for every 2.x release, so later 2.x updates do not ask again.
 - **The server must list `work`.** Without it the skills stop before any
   write and tell you so. A session opened before the server gained `work`
   keeps its old tool list: restart Claude Code, or run `/mcp` and reconnect.
@@ -104,8 +132,9 @@ things to know when you update from 1.x:
   connector. The header is not sent in that case; everything else works the
   same. `/kvendra-skills:env-check` reports it as a warning (check 1).
 
-Open sessions load 2.0.0 only after `/plugin update` (or your org's sync)
-and `/exit` + `claude --resume`. What changes in the pipelines is listed
+Open sessions load 2.0.0 only after
+`/plugin marketplace update kvendra-marketplace` (or your org's sync) and
+`/exit` + `claude --resume`. What changes in the pipelines is listed
 in the [CHANGELOG](./CHANGELOG.md).
 
 ## Several Kvendra accounts (optional)

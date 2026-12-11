@@ -1,6 +1,6 @@
 ---
 name: version
-description: Show the installed kvendra-skills plugin version + recent releases with their capabilities. Use to verify /plugin update applied, or to discover what shipped in each release.
+description: Show the installed kvendra-skills plugin version + recent releases with their capabilities. Use to verify a plugin update applied, or to discover what shipped in each release.
 user_invocable: true
 args: "[--history] [--skills]  empty = brief summary; --history = full release history; --skills = list available skills"
 ---
@@ -14,7 +14,7 @@ Fast introspection of the `kvendra-skills` plugin install state. Answers three c
 3. **Which skills are available?** — lists all loaded skills with descriptions (`--skills` flag).
 
 Useful when:
-- Verifying `/plugin update kvendra-skills` actually applied (compare installed vs. latest in KB).
+- Verifying a plugin update (`/plugin marketplace update kvendra-marketplace`) actually applied (compare installed vs. latest in KB).
 - Quickly checking if a recently-announced capability is present locally.
 - Onboarding a new contributor: shows the release timeline at a glance.
 
@@ -50,7 +50,7 @@ This skill is **read-only and degraded-mode tolerant**:
 
 Read `<plugin-root>/.claude-plugin/plugin.json` to get `version`. The plugin root is typically `~/.claude/plugins/cache/kvendra-marketplace/kvendra-skills/<version>/` for marketplace installs, or the developer's repo clone for source installs.
 
-If the file is missing or malformed: surface an ERROR with the file path tried. Recommend `/plugin update kvendra-skills` to repair.
+If the file is missing or malformed: surface an ERROR with the file path tried. Recommend `/plugin marketplace update kvendra-marketplace` to repair.
 
 ## Step 2 — Read KB releases (best-effort)
 
@@ -77,7 +77,7 @@ Compare:
 
 Outcomes:
 - **Match**: ✅ — your install is up to date.
-- **Installed < latest in KB**: ⚠️ — `/plugin update kvendra-skills` to upgrade. Show what's in the gap.
+- **Installed < latest in KB**: ⚠️ — `/plugin marketplace update kvendra-marketplace` to upgrade (Claude Code 2.1.345 has no `/plugin update <plugin>`). Show what's in the gap.
 - **Installed > latest in KB**: ℹ️ — your install is ahead of the published KB record (rare; suggests local dev install or KB out of sync). NOT an error.
 - **No KB data**: ℹ️ — KB unavailable; cannot detect drift. Continue with what we have.
 
@@ -96,7 +96,7 @@ Outcomes:
 | 0.2.1   | 2026-05-26 | Patch                 | tag-based KB discovery (PAT-577667) |
 
 ### How to upgrade
-`/plugin update kvendra-skills`  (or restart Claude Code)
+`/plugin marketplace update kvendra-marketplace`  (or restart Claude Code)
 
 ### Full history
 Run `/version --history`

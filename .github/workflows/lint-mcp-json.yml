@@ -6,6 +6,7 @@ on:
       - 'plugins/kvendra-skills/.mcp.json'
       - 'plugins/kvendra-skills/.claude-plugin/plugin.json'
       - '.claude-plugin/marketplace.json'
+      - 'plugins/kvendra-skills/scripts/client-header.sh'
       - '.github/workflows/lint-mcp-json.yml'
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - 'plugins/kvendra-skills/.mcp.json'
       - 'plugins/kvendra-skills/.claude-plugin/plugin.json'
       - '.claude-plugin/marketplace.json'
+      - 'plugins/kvendra-skills/scripts/client-header.sh'
 
 jobs:
   mcp-json-url:
@@ -36,8 +38,8 @@ jobs:
           # The value is pinned byte for byte, on purpose:
           #   - dropping the suffix brings the incident back;
           #   - any other form (e.g. `mcp?ws=${KVENDRA_WS:-default}`) changes the
-          #     default URL, and Claude Code keys the OAuth credential by
-          #     sha256({type,url,headers}) -> every existing user re-authenticates.
+          #     default URL, and Claude Code stores OAuth sign-ins per endpoint
+          #     -> every existing user would have to sign in again.
           expected='https://api.kvendra.cloud/mcp${KVENDRA_WS:-}'
           f=plugins/kvendra-skills/.mcp.json
 
@@ -76,26 +78,46 @@ jobs:
         run: |
           set -euo pipefail
 
-          # kvendra-skills 2.0.0 (ISSUE-KVD-SKILLS-7B27AC): the plugin server sends
+          # kvendra-skills 2.0.0 (ISSUE-KVD-SKILLS-7B27AC) made the plugin server send
           # X-Kvendra-Client so the engine can tell the plugin version. The engine
           # parses it as name/x.y.z (lower case, at most 64 characters, no comma).
           #
-          # The value is "kvendra-skills/" + MAJOR(plugin.json) + ".0.0", fixed for a
-          # whole major line, on purpose: Claude Code keys the stored OAuth credential
-          # by sha256({type,url,headers}), so a header that changed with every
-          # release would make every user re-authenticate on every update. Bump it
-          # only with a new major version, and say so in the CHANGELOG.
+          # kvendra-skills 3.0.0 (ISSUE-KVD-15F315, G7) sends the REAL version on every
+          # request, e.g. kvendra-skills/3.0.0, with no re-authentication on later
+          # updates. Up to 2.x the value was a static header in .mcp.json, fixed per
+          # major line, because Claude Code asks for a new sign-in when a server's
+          # static headers change (observed when 2.0.0 added its header): a static
+          # header that changed with every release would do that on every update.
+          #
+          # So the header is not static any more. `headersHelper` runs
+          # scripts/client-header.sh when Claude Code connects (cwd = the plugin root,
+          # CLAUDE_PLUGIN_ROOT set); the script reads plugin.json and prints
+          # {"X-Kvendra-Client":"kvendra-skills/<version>"}, or {} when it cannot (the
+          # engine never blocks a call for a missing header). What this step pins:
+          #   - NO `headers` key: removing the 2.x static header is expected to ask
+          #     for one sign-in when moving from 2.x to 3.0.0; adding any header back
+          #     would likely ask every user again.
+          #   - `headersHelper` is exactly the constant below. Claude Code may treat
+          #     it like a header, so it must not change between releases: a relative
+          #     path with no variable. Never put ${CLAUDE_PLUGIN_ROOT} in it -- its
+          #     value is the plugin's version directory and changes on every update.
+          #   - the script exists, is executable in git (100755) and, run from the
+          #     plugin root, prints the header with the plugin.json version. It must
+          #     never print Authorization: Claude Code would stop using OAuth.
           f=plugins/kvendra-skills/.mcp.json
           pj=plugins/kvendra-skills/.claude-plugin/plugin.json
           mk=.claude-plugin/marketplace.json
+          helper_rel=scripts/client-header.sh
+          helper=plugins/kvendra-skills/$helper_rel
+          expected_helper='sh scripts/client-header.sh'
 
-          hdr=$(jq -r '.mcpServers["kvendra-cloud"].headers["X-Kvendra-Client"] // empty' "$f")
-          keys=$(jq -r '.mcpServers["kvendra-cloud"].headers // {} | keys | join(",")' "$f")
+          has_headers=$(jq -r '.mcpServers["kvendra-cloud"] | has("headers")' "$f")
+          hh=$(jq -r '.mcpServers["kvendra-cloud"].headersHelper // empty' "$f")
           pv=$(jq -r '.version // empty' "$pj")
           mv=$(jq -r '.plugins[] | select(.name=="kvendra-skills") | .version' "$mk")
 
           fail=0
-          if [[ ! "$pv" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$pv" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "::error file=$pj::version '$pv' is not x.y.z."
             fail=1
           fi
@@ -103,21 +125,42 @@ jobs:
             echo "::error file=$mk::kvendra-skills version '$mv' differs from plugin.json '$pv'."
             fail=1
           fi
-          if [[ "$keys" != "X-Kvendra-Client" ]]; then
-            echo "::error file=$f::headers of kvendra-cloud are '$keys'; expected only X-Kvendra-Client."
-            echo "  Every header is part of the OAuth credential key: adding one re-authenticates every user."
+          if [[ "$has_headers" != "false" ]]; then
+            echo "::error file=$f::kvendra-cloud has a 'headers' key; the client header comes from headersHelper."
+            echo "  Static headers are part of the OAuth credential key: adding one re-authenticates every user."
             fail=1
           fi
-          if [[ ! "$hdr" =~ ^[a-z0-9-]+/[0-9]+\.[0-9]+\.[0-9]+$ ]] || (( ${#hdr} > 64 )) || [[ "$hdr" == *,* ]]; then
-            echo "::error file=$f::X-Kvendra-Client '$hdr' is not name/x.y.z (lower case, at most 64 characters, no comma)."
+          if [[ "$hh" != "$expected_helper" ]]; then
+            echo "::error file=$f::kvendra-cloud headersHelper is '$hh', expected exactly '$expected_helper'."
+            echo "  The command must stay the same across releases (no variable, no version in it),"
+            echo "  or the stored OAuth credential may not survive an update."
             fail=1
           fi
-          expected_hdr="kvendra-skills/${pv%%.*}.0.0"
-          if [[ "$hdr" != "$expected_hdr" ]]; then
-            echo "::error file=$f::X-Kvendra-Client is '$hdr', expected '$expected_hdr' (plugin $pv)."
-            echo "  The header carries the major version only, so a minor or patch update keeps the stored credential."
+          if [[ ! -f "$helper" ]]; then
+            echo "::error file=$helper::the headersHelper script is missing."
             fail=1
+          else
+            mode=$(git ls-files -s -- "$helper" | awk '{print $1}')
+            if [[ "$mode" != "100755" ]]; then
+              echo "::error file=$helper::git mode is '$mode', expected 100755 (git update-index --chmod=+x)."
+              fail=1
+            fi
+            out=$(cd plugins/kvendra-skills && env -u CLAUDE_PLUGIN_ROOT sh "$helper_rel")
+            expected_out="{\"X-Kvendra-Client\":\"kvendra-skills/$pv\"}"
+            if [[ "$out" != "$expected_out" ]]; then
+              echo "::error file=$helper::run from the plugin root it prints '$out', expected '$expected_out'."
+              fail=1
+            fi
+            if [[ "$out" == *[Aa]uthorization* ]]; then
+              echo "::error file=$helper::the helper prints Authorization; Claude Code would stop using OAuth."
+              fail=1
+            fi
+            hdr="kvendra-skills/$pv"
+            if [[ ! "$hdr" =~ ^[a-z0-9-]+/(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || (( ${#hdr} > 64 )) || [[ "$hdr" == *,* ]]; then
+              echo "::error file=$pj::X-Kvendra-Client '$hdr' is not name/x.y.z (lower case, at most 64 characters, no comma)."
+              fail=1
+            fi
           fi
 
           [[ $fail -eq 0 ]] || exit 1
-          echo "client header check passed: $hdr (plugin $pv, marketplace $mv)"
+          echo "client header check passed: headersHelper '$hh' prints $out (plugin $pv, marketplace $mv)"

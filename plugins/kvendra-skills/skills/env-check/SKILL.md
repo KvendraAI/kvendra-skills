@@ -47,9 +47,14 @@ Expected states:
 - `! Needs authentication` → run `/mcp` from Claude Code and complete the OAuth flow.
   With several Kvendra accounts this may just be a secondary account that has
   not signed in yet (see check 10) — it is not necessarily a defect. On the
-  plugin server right after updating to kvendra-skills 2.0.0 it is expected
-  once: run `/mcp` → kvendra-cloud → Authenticate (the new client header
-  changes the stored credential).
+  plugin server right after updating to kvendra-skills 3.0.0 (from 2.x or
+  older) it is expected once: run `/mcp` → kvendra-cloud → Authenticate (the
+  2.x static header is gone; Claude Code asks for a new sign-in when a
+  server's static headers change, as observed when 2.0.0 added its header.
+  The helper command is a constant string and the version is computed when
+  the server connects. Verified with Claude Code 2.1.345: updating from
+  3.0.0 to a 3.0.1 test build kept the sign-in and the header followed the
+  version).
 - `✗ Failed to connect` → verify https://api.kvendra.cloud is reachable + check token TTL.
 
 ### 2. Essential tools of the Kvendra server, with `work`
@@ -155,8 +160,8 @@ tier: <free|pro|team|enterprise>
 - Without `project_id`: skills will not function. Suggest `/onboard-project`.
 - Without `tier`: ambiguous routing. On Pro and above (the Kvendra server
   lists `boot_file`), the engine generates the file from the KB: suggest
-  `/sync-claudemd`, which writes the `boot_file` content, and `boot_check`
-  to see what is stale. On the free tier, suggest adding the line (see the
+  `boot_check` to see what is stale and `boot_file` to regenerate it
+  (`help({topic:"boot"})`). On the free tier, suggest adding the line (see the
   canonical template in the KB (found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]`) or the existing
   `CLAUDE.md` files of Kvendra projects as reference).
 
