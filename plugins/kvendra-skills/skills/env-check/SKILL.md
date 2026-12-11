@@ -52,7 +52,9 @@ Expected states:
   2.x static header is gone; Claude Code asks for a new sign-in when a
   server's static headers change, as observed when 2.0.0 added its header.
   The helper command is a constant string and the version is computed when
-  the server connects, so later 3.x updates should not ask again).
+  the server connects. Verified with Claude Code 2.1.345: updating from
+  3.0.0 to a 3.0.1 test build kept the sign-in and the header followed the
+  version).
 - `✗ Failed to connect` → verify https://api.kvendra.cloud is reachable + check token TTL.
 
 ### 2. Essential tools of the Kvendra server, with `work`

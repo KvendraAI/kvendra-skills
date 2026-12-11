@@ -412,7 +412,9 @@ SIGN-IN AFTER UPDATING TO 3.0.0
   by a small local script when the server connects, instead of a static
   header. Claude Code asks for a new sign-in when a server's static
   headers change (observed when 2.0.0 added its header); the helper
-  command is a constant string, so later 3.x updates should not ask again.
+  command is a constant string. Verified with Claude Code 2.1.345:
+  updating from 3.0.0 to a 3.0.1 test build kept the sign-in and the
+  header followed the version.
   If the script cannot read the version, it sends no header and calls
   work the same.
 

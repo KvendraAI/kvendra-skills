@@ -77,8 +77,9 @@ If a call is refused because of your plan, jump back to step 1 (see
 
 ## Upgrading to 3.0.0
 
-kvendra-skills 3.0.0 removes `lint-claudemd`. Three things to know when you
-update from 2.x:
+kvendra-skills 3.0.0 removes `lint-claudemd`. To update, run
+`/plugin marketplace update kvendra-marketplace` (Claude Code 2.1.345 has no
+`/plugin update <plugin>`). Three things to know when you update from 2.x:
 
 - **Sign in once more.** The plugin server now sends the plugin's exact
   version, `X-Kvendra-Client: kvendra-skills/3.0.0`, set at connection time
@@ -88,7 +89,9 @@ update from 2.x:
   (observed when 2.0.0 added its header), so expect to run `/mcp`, pick
   `kvendra-cloud` and choose Authenticate, once (once per `KVENDRA_WS`
   account). The helper command is a constant string and the version is
-  computed at connection time, so later 3.x updates should not ask again.
+  computed at connection time. Verified with Claude Code 2.1.345: updating
+  from 3.0.0 to a 3.0.1 test build kept the sign-in and the header followed
+  the version.
   If the script cannot read the version, it sends no header and calls work
   the same.
 - **CLAUDE.md on Pro and above comes from the engine.** The Kvendra server's
@@ -129,8 +132,9 @@ things to know when you update from 1.x:
   connector. The header is not sent in that case; everything else works the
   same. `/kvendra-skills:env-check` reports it as a warning (check 1).
 
-Open sessions load 2.0.0 only after `/plugin update` (or your org's sync)
-and `/exit` + `claude --resume`. What changes in the pipelines is listed
+Open sessions load 2.0.0 only after
+`/plugin marketplace update kvendra-marketplace` (or your org's sync) and
+`/exit` + `claude --resume`. What changes in the pipelines is listed
 in the [CHANGELOG](./CHANGELOG.md).
 
 ## Several Kvendra accounts (optional)

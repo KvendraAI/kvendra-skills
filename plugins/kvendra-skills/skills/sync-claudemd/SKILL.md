@@ -101,7 +101,7 @@ Extract from the file:
 - First HTML comment `<!-- manual_version: X.Y -->` → canonical version.
 - Body content (everything after the version comment) → template body with placeholders.
 
-If the file is missing or malformed: STOP and tell the user the plugin install is corrupted. Recommend `/plugin update kvendra-skills` to repair.
+If the file is missing or malformed: STOP and tell the user the plugin install is corrupted. Recommend `/plugin marketplace update kvendra-marketplace` to repair.
 
 ### Optional — KB STD mirror (best-effort)
 

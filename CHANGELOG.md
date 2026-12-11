@@ -11,7 +11,9 @@ Kvendra KB with the same content plus traceability links.
 > kvendra-skills/3.0.0`, from a small local script run through Claude Code's
 > `headersHelper` instead of a static header (every 2.x release, 2.2.0
 > included, sent the static `kvendra-skills/2.0.0`), so expect to sign in
-> once more after updating to 3.0.0. `CLAUDE.md.template` does not change.
+> once more after updating to 3.0.0. Verified with Claude Code 2.1.345:
+> updating from 3.0.0 to a 3.0.1 test build kept the sign-in and the header
+> followed the version. `CLAUDE.md.template` does not change.
 > Everything in 2.2.0 stays, with its engine requirement (`work`
 > `record_run` and `release` with `component`).
 > Tracking: ISSUE-KVD-562FFE (criterion C5), decisions of ISSUE-KVD-206BA4;
@@ -44,6 +46,9 @@ Kvendra KB with the same content plus traceability links.
 - `user-help`, `env-check`, `release-manager`, the README, INSTALL.md
   («Upgrading to 3.0.0») and the marketplace listing no longer mention
   `lint-claudemd`; the skill count is 27.
+- `version`, `sync-claudemd` and INSTALL.md tell you to update the plugin
+  with `/plugin marketplace update kvendra-marketplace` instead of
+  `/plugin update kvendra-skills` (see Notes).
 - **The client header carries the real version (G7, ISSUE-KVD-15F315).**
   `.mcp.json` no longer has a static `headers` block. Its `headersHelper`,
   `sh scripts/client-header.sh`, runs when Claude Code connects the server:
@@ -53,9 +58,11 @@ Kvendra KB with the same content plus traceability links.
   never prints `Authorization`, so OAuth stays in use. Claude Code asks for a
   new sign-in when a server's static headers change (observed when 2.0.0
   added its header), so the command string is a constant relative path, the
-  same in every release, and the version is computed at connection time
-  (later updates keeping the sign-in is to be confirmed by the release
-  test). The `lint-mcp-json` step «client header matches the plugin
+  same in every release, and the version is computed at connection time.
+  Verified with Claude Code 2.1.345 (RUN-KVD-65C262): a marketplace install
+  of 3.0.0 signed in with no prompt about the helper, and after updating to
+  a 3.0.1 test build the server stayed connected without a new sign-in and
+  sent `kvendra-skills/3.0.1`. The `lint-mcp-json` step «client header matches the plugin
   version» now pins that: no `headers` key, the exact `headersHelper`
   string, the script executable in git, its output equal to the plugin.json
   version, and x.y.z without leading zeros.
@@ -84,6 +91,9 @@ Kvendra KB with the same content plus traceability links.
   before: the engine never blocks a call for a missing header. The same holds
   when the script cannot read the version: it sends no header and calls work
   the same.
+- **Updating the plugin.** In Claude Code 2.1.345 `/plugin update <plugin>`
+  does not exist; `/plugin marketplace update kvendra-marketplace` updates
+  the plugin (observed in the same release test).
 
 ## [2.2.0] — 2026-12-09 — The engine owns the evidence: test runs through `work` `record_run`, releases through `work` `release`
 
