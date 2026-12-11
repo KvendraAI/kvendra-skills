@@ -10,7 +10,7 @@ Kvendra KB with the same content plus traceability links.
 > server now sends the plugin's exact version, `X-Kvendra-Client:
 > kvendra-skills/3.0.0`, from a small local script run through Claude Code's
 > `headersHelper` instead of a static header (every 2.x release, 2.2.0
-> included, sent the static `kvendra-skills/2.0.0`), so every user signs in
+> included, sent the static `kvendra-skills/2.0.0`), so expect to sign in
 > once more after updating to 3.0.0. `CLAUDE.md.template` does not change.
 > Everything in 2.2.0 stays, with its engine requirement (`work`
 > `record_run` and `release` with `component`).
@@ -50,12 +50,15 @@ Kvendra KB with the same content plus traceability links.
   the script only reads `.claude-plugin/plugin.json` and prints
   `{"X-Kvendra-Client":"kvendra-skills/<version>"}` (for this release
   `kvendra-skills/3.0.0`), or `{}` when it cannot read a valid x.y.z. It
-  never prints `Authorization`, so OAuth stays in use. The command string is
-  a constant relative path, the same in every release, so that later updates
-  keep the stored credential: that is the design (to be confirmed by the
-  release test). The `lint-mcp-json` step «client header matches the plugin version» now
-  pins that: no `headers` key, the exact `headersHelper` string, the script
-  executable in git, and its output equal to the plugin.json version.
+  never prints `Authorization`, so OAuth stays in use. Claude Code asks for a
+  new sign-in when a server's static headers change (observed when 2.0.0
+  added its header), so the command string is a constant relative path, the
+  same in every release, and the version is computed at connection time
+  (later updates keeping the sign-in is to be confirmed by the release
+  test). The `lint-mcp-json` step «client header matches the plugin
+  version» now pins that: no `headers` key, the exact `headersHelper`
+  string, the script executable in git, its output equal to the plugin.json
+  version, and x.y.z without leading zeros.
   `hook-tests` runs the new suite `tests/client-header/run.sh` (under
   `/bin/sh`, `/bin/bash` and `dash`).
 
@@ -79,7 +82,8 @@ Kvendra KB with the same content plus traceability links.
   uses a claude.ai Kvendra connector on the same URL instead of the plugin
   server) sends its calls without `X-Kvendra-Client`, and they work as
   before: the engine never blocks a call for a missing header. The same holds
-  when the script cannot read plugin.json and prints `{}`.
+  when the script cannot read the version: it sends no header and calls work
+  the same.
 
 ## [2.2.0] — 2026-12-09 — The engine owns the evidence: test runs through `work` `record_run`, releases through `work` `release`
 

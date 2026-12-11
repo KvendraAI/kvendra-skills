@@ -9,10 +9,11 @@
 #
 # Checks: the real plugin.json; CLAUDE_PLUGIN_ROOT on a temp copy (9.8.7); the
 # cwd fallback when CLAUDE_PLUGIN_ROOT is unset or empty; missing or unreadable
-# plugin.json -> {}; bad versions ("3.0", "3.0.0-rc1", "x", a number, too long)
-# -> {}; a "version" key inside a nested object, before or after the top-level
-# one, or only nested -> {} (documented choice: only a single depth-1 key counts,
-# the helper never guesses); braces inside strings do not confuse the depth; a
+# plugin.json -> {}; bad versions ("3.0", "3.0.0-rc1", "x", a number, too long,
+# leading zeros such as "03.0.0") -> {}, while "0.0.0" and "10.20.30" are valid;
+# a "version" key inside a nested object, before or after the top-level one, or
+# only nested -> {} (documented choice: only a single depth-1 key counts, the
+# helper never guesses); braces inside strings do not confuse the depth; a
 # hostile version string never yields broken JSON or a second header; stdout
 # never carries Authorization; the output is valid JSON (python3 json.loads when
 # present, else a strict regex).
@@ -37,7 +38,7 @@ HAVE_PY=0
 command -v python3 >/dev/null 2>&1 && HAVE_PY=1
 
 REAL_VERSION="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$PLUGIN_ROOT/.claude-plugin/plugin.json" | head -1)"
-if [[ ! "$REAL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if [[ ! "$REAL_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
   echo "FAIL  cannot read the real plugin.json version ('$REAL_VERSION')"; exit 1
 fi
 
@@ -137,6 +138,17 @@ for v in '3.0' '3.0.0-rc1' 'x' '' '3.0.0.1' 'v3.0.0' ' 3.0.0' '3..0' \
   \"version\": \"$v\"
 }")
   check "bad version '$v'"                        "" "$WORK" "set:$R"
+done
+# Leading zeros are not x.y.z -> {}; a plain 0 and multi-digit parts are fine.
+n=0
+for v in '03.0.0' '3.00.0' '3.0.00'; do
+  n=$((n+1))
+  R=$(mkroot "lead$n" "{ \"name\": \"kvendra-skills\", \"version\": \"$v\" }")
+  check "leading zero '$v' -> {}"                 "" "$WORK" "set:$R"
+done
+for v in '0.0.0' '10.20.30'; do
+  R=$(mkroot "ok$v" "{ \"name\": \"kvendra-skills\", \"version\": \"$v\" }")
+  check "version '$v' -> header"                  "$v" "$WORK" "set:$R"
 done
 R=$(mkroot number '{ "name": "kvendra-skills", "version": 3 }')
 check "version is a number"                       "" "$WORK" "set:$R"

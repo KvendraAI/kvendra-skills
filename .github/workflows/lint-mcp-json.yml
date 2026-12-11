@@ -38,8 +38,8 @@ jobs:
           # The value is pinned byte for byte, on purpose:
           #   - dropping the suffix brings the incident back;
           #   - any other form (e.g. `mcp?ws=${KVENDRA_WS:-default}`) changes the
-          #     default URL, and Claude Code keys the OAuth credential by
-          #     sha256({type,url,headers}) -> every existing user re-authenticates.
+          #     default URL, and Claude Code stores OAuth sign-ins per endpoint
+          #     -> every existing user would have to sign in again.
           expected='https://api.kvendra.cloud/mcp${KVENDRA_WS:-}'
           f=plugins/kvendra-skills/.mcp.json
 
@@ -85,20 +85,20 @@ jobs:
           # kvendra-skills 3.0.0 (ISSUE-KVD-15F315, G7) sends the REAL version on every
           # request, e.g. kvendra-skills/3.0.0, with no re-authentication on later
           # updates. Up to 2.x the value was a static header in .mcp.json, fixed per
-          # major line, because Claude Code keys the stored OAuth credential by the
-          # server's configuration ({type,url,headers}): a static header that changed
-          # with every release would make every user sign in again on every update.
+          # major line, because Claude Code asks for a new sign-in when a server's
+          # static headers change (observed when 2.0.0 added its header): a static
+          # header that changed with every release would do that on every update.
           #
           # So the header is not static any more. `headersHelper` runs
           # scripts/client-header.sh when Claude Code connects (cwd = the plugin root,
           # CLAUDE_PLUGIN_ROOT set); the script reads plugin.json and prints
           # {"X-Kvendra-Client":"kvendra-skills/<version>"}, or {} when it cannot (the
           # engine never blocks a call for a missing header). What this step pins:
-          #   - NO `headers` key: removing the 2.x static header changes the key once
-          #     (one sign-in when moving from 2.x to 3.0.0); adding any header back
-          #     would change it again for every user.
-          #   - `headersHelper` is exactly the constant below. It may be part of the
-          #     credential key, so it must not change between releases: a relative
+          #   - NO `headers` key: removing the 2.x static header is expected to ask
+          #     for one sign-in when moving from 2.x to 3.0.0; adding any header back
+          #     would likely ask every user again.
+          #   - `headersHelper` is exactly the constant below. Claude Code may treat
+          #     it like a header, so it must not change between releases: a relative
           #     path with no variable. Never put ${CLAUDE_PLUGIN_ROOT} in it -- its
           #     value is the plugin's version directory and changes on every update.
           #   - the script exists, is executable in git (100755) and, run from the
@@ -117,7 +117,7 @@ jobs:
           mv=$(jq -r '.plugins[] | select(.name=="kvendra-skills") | .version' "$mk")
 
           fail=0
-          if [[ ! "$pv" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$pv" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "::error file=$pj::version '$pv' is not x.y.z."
             fail=1
           fi
@@ -156,7 +156,7 @@ jobs:
               fail=1
             fi
             hdr="kvendra-skills/$pv"
-            if [[ ! "$hdr" =~ ^[a-z0-9-]+/[0-9]+\.[0-9]+\.[0-9]+$ ]] || (( ${#hdr} > 64 )) || [[ "$hdr" == *,* ]]; then
+            if [[ ! "$hdr" =~ ^[a-z0-9-]+/(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || (( ${#hdr} > 64 )) || [[ "$hdr" == *,* ]]; then
               echo "::error file=$pj::X-Kvendra-Client '$hdr' is not name/x.y.z (lower case, at most 64 characters, no comma)."
               fail=1
             fi

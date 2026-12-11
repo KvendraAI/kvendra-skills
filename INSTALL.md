@@ -84,12 +84,13 @@ update from 2.x:
   version, `X-Kvendra-Client: kvendra-skills/3.0.0`, set at connection time
   by a small local script that only reads the plugin's `plugin.json`
   (Claude Code's `headersHelper`), instead of the static 2.x header.
-  Claude Code stores the OAuth credential under the server's configuration,
-  and that configuration changes once with this release, so run `/mcp`, pick
+  Claude Code asks for a new sign-in when a server's static headers change
+  (observed when 2.0.0 added its header), so expect to run `/mcp`, pick
   `kvendra-cloud` and choose Authenticate, once (once per `KVENDRA_WS`
-  account). The configuration is designed to stay the same in later 3.x
-  releases, so those updates should not ask again. If the script cannot
-  run, calls go out without the header and work the same.
+  account). The helper command is a constant string and the version is
+  computed at connection time, so later 3.x updates should not ask again.
+  If the script cannot read the version, it sends no header and calls work
+  the same.
 - **CLAUDE.md on Pro and above comes from the engine.** The Kvendra server's
   `boot_file` tool generates it from the KB and `boot_check` checks it; the
   bootstrap calls `boot_check` and its `next_step` says when to replace the
@@ -106,12 +107,12 @@ project releases through the Kvendra tool `work` (the work cycle). Three
 things to know when you update from 1.x:
 
 - **Sign in once more.** The plugin server now sends the header
-  `X-Kvendra-Client: kvendra-skills/2.0.0`. Claude Code stores the OAuth
-  credential under the server's type, URL and headers, so after the update
-  `kvendra-cloud` shows *Needs authentication*. Run `/mcp`, pick
-  `kvendra-cloud` and choose Authenticate, once (once per `KVENDRA_WS`
-  account). The header keeps that value for every 2.x release, so later 2.x
-  updates do not ask again.
+  `X-Kvendra-Client: kvendra-skills/2.0.0`. Claude Code asks for a new
+  sign-in when a server's static headers change (observed with this
+  release), so after the update `kvendra-cloud` shows *Needs
+  authentication*. Run `/mcp`, pick `kvendra-cloud` and choose
+  Authenticate, once (once per `KVENDRA_WS` account). The header keeps
+  that value for every 2.x release, so later 2.x updates do not ask again.
 - **The server must list `work`.** Without it the skills stop before any
   write and tell you so. A session opened before the server gained `work`
   keeps its old tool list: restart Claude Code, or run `/mcp` and reconnect.

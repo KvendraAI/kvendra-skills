@@ -400,15 +400,21 @@ KVENDRA TOOLS (hosted; a self-hosted Platform server exposes a subset)
                        GEMINI.md) from the KB / check it and local notes
                        against the KB (hosted Pro+, help topic boot)
 
-REQUIREMENTS (kvendra-skills 2.0.0)
+REQUIREMENTS (kvendra-skills 2.0.0 and later)
   The skills need the tool `work` on the Kvendra server and stop before
   any write without it. A session that does not list it: restart Claude
   Code, or run /mcp and reconnect. A server without `work`: stay on
-  kvendra-skills 1.35.x. After updating to 3.0.0, sign in once more:
-  /mcp -> kvendra-cloud -> Authenticate. The plugin now sends its exact
-  version in the header X-Kvendra-Client, set by a small local script when
-  the server connects; that changes the stored credential once, and later
-  3.x updates are designed to keep it.
+  kvendra-skills 1.35.x.
+
+SIGN-IN AFTER UPDATING TO 3.0.0
+  Expect to sign in once more: /mcp -> kvendra-cloud -> Authenticate. The
+  plugin now sends its exact version in the header X-Kvendra-Client, set
+  by a small local script when the server connects, instead of a static
+  header. Claude Code asks for a new sign-in when a server's static
+  headers change (observed when 2.0.0 added its header); the helper
+  command is a constant string, so later 3.x updates should not ask again.
+  If the script cannot read the version, it sends no header and calls
+  work the same.
 
 PRIVATE VALUES
   Private identifiers (account ids, local paths, profile ids, person

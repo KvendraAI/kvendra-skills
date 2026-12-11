@@ -11,8 +11,9 @@
 #
 # where <version> is the top-level "version" of .claude-plugin/plugin.json, so
 # the engine sees the plugin's real version on every request while the command
-# string in .mcp.json stays the same across releases (designed so that the
-# stored OAuth credential survives updates).
+# string in .mcp.json stays the same across releases (Claude Code asked for a
+# new sign-in when 2.0.0 added its static header, so the version is computed
+# at connection time instead).
 #
 # On any failure it prints {} (no header) and still exits 0: the engine never
 # blocks a call for a missing header.
@@ -24,8 +25,9 @@
 #   - stdout carries only the JSON object; stderr stays empty.
 #   - It never prints Authorization or any header other than X-Kvendra-Client
 #     (an Authorization header would make Claude Code stop using OAuth).
-#   - The version must be x.y.z (digits only), at most 49 characters, so the
-#     header value stays within the engine's 64 characters. Anything else -> {}.
+#   - The version must be x.y.z (digits only, no leading zeros), at most 49
+#     characters, so the header value stays within the engine's 64 characters.
+#     Anything else -> {}.
 #   - Only the top-level "version" counts. The key must occur exactly once in
 #     the file and sit at depth 1 (inside the outer object, outside any nested
 #     object or array; braces inside strings are ignored). A "version" key in a
@@ -74,7 +76,8 @@ version=$(printf '%s' "$content" |
 
 [ -n "$version" ] || empty
 [ "${#version}" -le 49 ] || empty
-printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || empty
+printf '%s\n' "$version" |
+  grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || empty
 
 printf '{"X-Kvendra-Client":"kvendra-skills/%s"}\n' "$version"
 exit 0
