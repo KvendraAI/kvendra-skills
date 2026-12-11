@@ -1,13 +1,10 @@
 name: lint-mcp-json
 
 on:
+  # No paths filter on pull_request, on purpose: this check is required on main,
+  # and a required check filtered by paths never runs on a PR that does not touch
+  # those files, so that PR would wait for it forever. The job takes seconds.
   pull_request:
-    paths:
-      - 'plugins/kvendra-skills/.mcp.json'
-      - 'plugins/kvendra-skills/.claude-plugin/plugin.json'
-      - '.claude-plugin/marketplace.json'
-      - 'plugins/kvendra-skills/scripts/client-header.sh'
-      - '.github/workflows/lint-mcp-json.yml'
   push:
     branches: [main]
     paths:
@@ -18,7 +15,7 @@ on:
 
 jobs:
   mcp-json-url:
-    name: .mcp.json keeps the multi-account URL
+    name: lint-mcp-json
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
