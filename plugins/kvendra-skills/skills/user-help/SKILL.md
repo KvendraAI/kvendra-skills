@@ -201,12 +201,9 @@ DOCUMENTATION
 CONFIGURATION
   /env-check              Verifies environment (MCPs, tools, skills)
   /onboard-project        Project setup (interactive, KB-driven)
-  /sync-claudemd          Materialise .kvendra-protected (--policy-only);
-                          write CLAUDE.md (Pro+: from boot_file, the
-                          CLAUDE.md part is deprecated; free: from the
-                          canonical template)
-  /lint-claudemd          Deprecated on Pro+ (runs boot_check); free tier:
-                          verify CLAUDE.md conforms to template
+  /sync-claudemd          Materialise .kvendra-protected; on the free
+                          tier also regenerate CLAUDE.md from the canonical
+                          template (Pro+: boot_file / boot_check own it)
   /version                Show installed plugin version and capabilities
   /k-notes [list]         Send feedback (suggestion, idea, question, bug,
                           praise) to the Kvendra team after showing the

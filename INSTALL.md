@@ -26,7 +26,7 @@ In Claude Code:
 
 The `install` command:
 
-- Drops the 28 skills into `~/.claude/plugins/`.
+- Drops the 27 skills into `~/.claude/plugins/`.
 - Reads `.mcp.json` and adds the `kvendra-cloud` HTTP MCP server entry
   to `~/.claude.json`. The server is named `kvendra-cloud` (not
   `kvendra`) so it does not collide with users who already have a
@@ -74,6 +74,25 @@ Run any of the heavy-help skills to sanity-check the wiring:
 
 If a call is refused because of your plan, jump back to step 1 (see
 <https://app.kvendra.cloud/docs/troubleshooting/#forbidden-tier>).
+
+## Upgrading to 3.0.0
+
+kvendra-skills 3.0.0 removes `lint-claudemd`. Three things to know when you
+update from 2.x:
+
+- **Sign in once more.** The plugin server now sends
+  `X-Kvendra-Client: kvendra-skills/3.0.0` (the header carries the major
+  version). Claude Code stores the OAuth credential under the server's type,
+  URL and headers, so run `/mcp`, pick `kvendra-cloud` and choose
+  Authenticate, once (once per `KVENDRA_WS` account).
+- **CLAUDE.md on Pro and above comes from the engine.** The Kvendra server's
+  `boot_file` tool generates it from the KB and `boot_check` checks it; the
+  bootstrap calls `boot_check` and its `next_step` says when to replace the
+  file. `/sync-claudemd` only materialises `.kvendra-protected` there. On the
+  free tier `/sync-claudemd` still regenerates CLAUDE.md from the template,
+  and there is no CLAUDE.md linter any more.
+- **From 2.0.x or 2.1.x:** 3.0.0 keeps the 2.2 changes, so it also needs
+  `work` `record_run` (see the 2.2 note in "Upgrading to 2.0.0" below).
 
 ## Upgrading to 2.0.0
 
