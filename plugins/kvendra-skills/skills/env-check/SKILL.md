@@ -47,9 +47,11 @@ Expected states:
 - `! Needs authentication` → run `/mcp` from Claude Code and complete the OAuth flow.
   With several Kvendra accounts this may just be a secondary account that has
   not signed in yet (see check 10) — it is not necessarily a defect. On the
-  plugin server right after updating to kvendra-skills 2.0.0 it is expected
-  once: run `/mcp` → kvendra-cloud → Authenticate (the new client header
-  changes the stored credential).
+  plugin server right after updating to kvendra-skills 3.0.0 (from 2.x or
+  older) it is expected once: run `/mcp` → kvendra-cloud → Authenticate (the
+  client header now carries the plugin's exact version, set when the server
+  connects, and that change of the server configuration changes the stored
+  credential once; later 3.x updates are designed to keep it).
 - `✗ Failed to connect` → verify https://api.kvendra.cloud is reachable + check token TTL.
 
 ### 2. Essential tools of the Kvendra server, with `work`

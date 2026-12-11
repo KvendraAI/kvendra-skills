@@ -404,9 +404,11 @@ REQUIREMENTS (kvendra-skills 2.0.0)
   The skills need the tool `work` on the Kvendra server and stop before
   any write without it. A session that does not list it: restart Claude
   Code, or run /mcp and reconnect. A server without `work`: stay on
-  kvendra-skills 1.35.x. After updating, sign in once more: /mcp ->
-  kvendra-cloud -> Authenticate (the plugin now sends the header
-  X-Kvendra-Client, which changes the stored credential).
+  kvendra-skills 1.35.x. After updating to 3.0.0, sign in once more:
+  /mcp -> kvendra-cloud -> Authenticate. The plugin now sends its exact
+  version in the header X-Kvendra-Client, set by a small local script when
+  the server connects; that changes the stored credential once, and later
+  3.x updates are designed to keep it.
 
 PRIVATE VALUES
   Private identifiers (account ids, local paths, profile ids, person

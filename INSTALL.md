@@ -80,11 +80,16 @@ If a call is refused because of your plan, jump back to step 1 (see
 kvendra-skills 3.0.0 removes `lint-claudemd`. Three things to know when you
 update from 2.x:
 
-- **Sign in once more.** The plugin server now sends
-  `X-Kvendra-Client: kvendra-skills/3.0.0` (the header carries the major
-  version). Claude Code stores the OAuth credential under the server's type,
-  URL and headers, so run `/mcp`, pick `kvendra-cloud` and choose
-  Authenticate, once (once per `KVENDRA_WS` account).
+- **Sign in once more.** The plugin server now sends the plugin's exact
+  version, `X-Kvendra-Client: kvendra-skills/3.0.0`, set at connection time
+  by a small local script that only reads the plugin's `plugin.json`
+  (Claude Code's `headersHelper`), instead of the static 2.x header.
+  Claude Code stores the OAuth credential under the server's configuration,
+  and that configuration changes once with this release, so run `/mcp`, pick
+  `kvendra-cloud` and choose Authenticate, once (once per `KVENDRA_WS`
+  account). The configuration is designed to stay the same in later 3.x
+  releases, so those updates should not ask again. If the script cannot
+  run, calls go out without the header and work the same.
 - **CLAUDE.md on Pro and above comes from the engine.** The Kvendra server's
   `boot_file` tool generates it from the KB and `boot_check` checks it; the
   bootstrap calls `boot_check` and its `next_step` says when to replace the

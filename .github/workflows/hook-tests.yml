@@ -62,6 +62,13 @@ jobs:
       - name: Differential — unknown nested keys
         run: bash plugins/kvendra-skills/tests/hook/differential-unknown-nested.sh
 
+      # The headersHelper of the kvendra-cloud server (ISSUE-KVD-15F315, G7). It runs on every
+      # user's machine at each connection, so it is gated here like the hooks: the exact header
+      # from plugin.json, {} on any failure, exit 0, nothing on stderr, never Authorization.
+      # The suite runs the helper under /bin/sh, /bin/bash and dash when present.
+      - name: Client-header helper
+        run: bash plugins/kvendra-skills/tests/client-header/run.sh
+
       # The pipeline contract, once it exists.
       #
       # ROAD-KVD-SKILLS-3584CD builds a checker that validates what a skill emits against
