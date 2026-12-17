@@ -119,6 +119,7 @@ Code); block E (S4) not run.
 - The communication hard floor stays in every skill's text; its check by the
   Stop hook is now optional, with kvendra-guard (addendum to
   ADR-KVD-SKILLS-561550 §5 in ADR-KVD-0D64B0).
+
 ## [3.0.1] — 2026-12-17 — kvendra-guard: policy patterns starting with '-' no longer fail open (ISSUE-KVD-BB785A)
 
 > Patch release. One hook script changes; no skill, no `CLAUDE.md.template`
