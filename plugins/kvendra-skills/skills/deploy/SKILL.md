@@ -30,8 +30,8 @@ run.
 
 ## Step 0 — Initialization + fail-safe
 
-1. Resolve `project_id` + current `tier` from `<cwd>/CLAUDE.md` (per the canonical bootstrap protocol).
-2. Verify the MCP for the project's tier responds. If `kvendra-cloud` (or Platform local for tier:free) is unreachable: STOP and surface the canonical fail-safe message per `PAT-KVD-2CBB6D` L3. NO Bash fallback for the deploy itself.
+1. Resolve `project_id` + current `tier` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) in `<cwd>` (per the canonical bootstrap protocol).
+2. Verify the MCP for the project's tier responds. If the Kvendra server (see the kb-server block; Platform local for tier:free) is unreachable: STOP and surface the canonical fail-safe message per `PAT-KVD-2CBB6D` L3. NO Bash fallback for the deploy itself.
 3. Verify the broker `kvendra` is connected (its tools `kvendra_git`, `kvendra_aws`, `kvendra_shell`… are listed, with whatever prefix your client adds). If not: STOP — the deploy requires broker primitives for AWS/git/shell ops. Tell the user to reconnect.
 
 <!-- kvendra:kb-server v2 -->
@@ -395,7 +395,7 @@ Release handoff: component <CMP id> · SHA <SHA | unknown> · environment <envir
 
 - The skill is **idempotent** in spirit: re-running it after a failed step (after the user fixes the issue) should pick up correctly. The playbook's Pre-conditions section is checked at every invocation.
 - **Long-running waits (patient polling)**: when a step or post-condition waits on slow external convergence (CloudFormation `UPDATE_COMPLETE`, CloudFront invalidation `Completed`, DNS/cert propagation), do NOT abort early and do NOT busy-wait with tight sleeps. Poll the read-only status check with a sensible interval (≥30s, backing off), report each poll as one progress line, and respect the playbook's `estimated_duration_minutes` before suspecting failure. When the harness offers recurring scheduling (e.g. a `/loop` session or wake-up scheduling), prefer delegating the pacing to the harness over in-band sleeping — the deploy step is resumable per the idempotency note above.
-- The skill is **dual-mode**: works in cloud (tier:pro+, MCP `kvendra-cloud`) and local (tier:free, MCP Platform). The STD lookup uses the project's KB regardless.
-- The skill is **modeloagnostic**: no LLM-specific assumptions. Any LLM that Claude Code supports can run it.
+- The skill is **dual-mode**: works in cloud (tier:pro+, the Kvendra server: see the kb-server block) and local (tier:free, MCP Platform). The STD lookup uses the project's KB regardless.
+- The skill is **modeloagnostic**: no LLM-specific assumptions. Any model your client supports can run it.
 - The skill **does NOT publish** to public registries (`cargo publish`, `npm publish`, `pypi upload`) — those are explicit NO-GO per `STD-KVD-57DAE1` and require owner-only manual execution. <!-- lint-allow-tech -->
 

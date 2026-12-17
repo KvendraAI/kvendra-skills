@@ -25,7 +25,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md`. If the user passed a path
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). If the user passed a path
 (e.g. `docs/architecture-c4/`), use it as the scope for the per-file
 indexing; otherwise index every `.md` under `<project root>/docs/`. The
 library super-index (Step 5) is ALWAYS regenerated from the full `docs/`

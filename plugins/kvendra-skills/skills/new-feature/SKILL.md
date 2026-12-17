@@ -23,7 +23,7 @@ $ARGUMENTS
 
 ## Step 0 — Initialization
 
-1. Identify `project_id` and `component_id`(s) from the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+1. Identify `project_id` and `component_id`(s) from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 2. Apply **No `work`, no run** (Work cycle block below) before any write.
 3. `entity_get({ entity_id:"PRJ-<PROJ>" })` → keep `metadata.content_locale`
    as **content_locale** (only when it is absent, fall back to
@@ -281,9 +281,8 @@ Gate summary and the Cancel path use them.
 
 ## Delegation protocol
 
-Subagents: `kvendra-skills:requirements-analyst`, `kvendra-skills:planner`,
-`kvendra-skills:implementer`, `kvendra-skills:deploy` (STD-driven),
-`kvendra-skills:tester`, `kvendra-skills:validator`, `kvendra-skills:updater`.
+Subagents: the skills `requirements-analyst`, `planner`, `implementer`,
+`deploy` (STD-driven), `tester`, `validator` and `updater`.
 For each PHASE, run its skill as a subagent (see **Delegation** below),
 followed by its arguments: the context and the ids above. Capture its output (the machine-output block when
 the skill has one) and report progress. On failure: **Cancel path**.
@@ -435,8 +434,8 @@ environment, result) as **DEPLOY_RESULT**. On failure: **Cancel path**.
 **Parallel mode**: when the resolved policy has
 `parallelize.frontend_with_deploy: true` AND the SPEC declares
 `frontend_deploy_independent: yes`, launch `deploy` and the frontend
-`implementer` (PHASE 4a) in ONE message with two Agent calls; otherwise
-serial. On deploy failure in parallel mode: **Cancel path** (the frontend
+`implementer` (PHASE 4a) in parallel, as two subagents (see **Delegation**);
+otherwise, or in a client without subagents, serial. On deploy failure in parallel mode: **Cancel path** (the frontend
 output stays local; no KB draft survives).
 
 ## PHASE 4 — Frontend implementation + Tests

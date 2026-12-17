@@ -24,7 +24,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the `CLAUDE.md` (if present).
+Identify `project_id` and `component_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) (if present).
 If the topic is cross-project, work without a component.
 
 <!-- kvendra:kb-server v2 -->
@@ -237,10 +237,10 @@ Cover:
 ## Step 4 — Ask the user (CLOSED LIST — 9 options)
 
 > "Based on this analysis, would you like to:
-> 1. **Open an ISSUE** to track this (`/to-do create`) — creates one task or note in the KB through /to-do; nothing else changes.
-> 2. **Launch the bug pipeline** (`/bug`) — starts /bug, which creates draft entities in a TXN and may change code.
-> 3. **Launch the feature pipeline** (`/new-feature`) — starts /new-feature, which writes KB entities and may change code.
-> 4. **Create a formal REQ** (`/requirements-analyst`) — creates one REQ in the KB; no code changes.
+> 1. **Open an ISSUE** to track this (run the skill `to-do` with `create`) — creates one task or note in the KB through the skill `to-do`; nothing else changes.
+> 2. **Launch the bug pipeline** (run the skill `bug`) — starts the skill `bug`, which creates draft entities in a TXN and may change code.
+> 3. **Launch the feature pipeline** (run the skill `new-feature`) — starts the skill `new-feature`, which writes KB entities and may change code.
+> 4. **Create a formal REQ** (run the skill `requirements-analyst`) — creates one REQ in the KB; no code changes.
 > 5. **Propose a ROAD item** for the roadmap — creates one ROAD entity in the KB; no code changes.
 > 6. **Keep investigating** a specific aspect — reads more, writes nothing to the KB.
 > 7. **Save the findings** as a PAT in the KB — creates one PAT; nothing else changes.
@@ -321,7 +321,7 @@ or 1 (ISSUE).
 **Direct-implementation protocol:**
 
 1. **Announce scope** to the user before touching anything.
-2. **Execute changes** with the appropriate tools (Edit, Write, Bash).
+2. **Execute changes**: edit files or run commands as needed.
 3. **Mandatory persistence at the end** — this route cannot be closed
    without action b whenever code or configuration changed; a and c add to
    it, they never replace it:

@@ -19,7 +19,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md` if present.
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) if present.
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -485,7 +485,7 @@ PROJECTS
 |---------|-------------|------------|
 | <project_id> | <PRJ description> | N |
 
-Each project has its CLAUDE.md with project_id, tier flag, and any
+Each project has its Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) with project_id, tier flag, and any
 project-specific particularities.
 ```
 

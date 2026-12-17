@@ -28,7 +28,7 @@ the tester's `run_ids` / `criteria_runs` / `check_run`, `commit`, `level`,
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the arguments or the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` and `component_id` from the arguments or the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -157,7 +157,7 @@ pointing to the required broker primitive.
   for per criterion; the orchestrator passes it to `finish` only where it
   differs from what the engine cites by itself.
 - When you run a check, record it with `record_run`, the same call as the
-  tester (Step 3 of `kvendra-skills:tester`): `work({ op:"record_run",
+  tester (Step 3 of the skill `tester`): `work({ op:"record_run",
   work_id, command, result, criteria, ref:"<validated commit>", output,
   txn_id })`, one call per execution; never with `entity_create`. Uploads go
   in one guarded metadata-only `entity_update` of that RUN afterwards, as the

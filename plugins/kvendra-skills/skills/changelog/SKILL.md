@@ -22,7 +22,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md`. When a call takes a component, `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). When a call takes a component, `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -116,7 +116,7 @@ pointing to the required broker primitive.
 ## Step 1 — Parse filters
 
 Parse the arguments:
-- **Project**: project_id (default: from the CLAUDE.md).
+- **Project**: project_id (default: from the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md)).
 - **Component**: short code.
 - **Date**: range (last N days, from–to).
 - **Release**: specific REL ID.

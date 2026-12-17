@@ -30,7 +30,7 @@ nothing; the orchestrator records it with the engine's `evidence_plan`).
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the arguments or the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` and `component_id` from the arguments or the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)

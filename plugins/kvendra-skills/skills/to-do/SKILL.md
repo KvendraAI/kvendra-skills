@@ -20,7 +20,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` (and `component_id` when relevant) from the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` (and `component_id` when relevant) from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -146,7 +146,7 @@ pointing to the required broker primitive.
      `SIMILAR_EXISTS` (the task is created anyway): follow its `next_step`;
      same work → continue the old task with `reuse` and discard the new one
      (CLOSE, "Discard").
-   - An incident → the skill `kvendra-skills:incident-manager`.
+   - An incident → the skill `incident-manager`.
 3. Complete the task in the same turn:
    - fix → `work({ op:"fill", work_id, fields:{ expected, check } })`; ask the
      user if either is unknown (a hotfix may leave them for `finish`).
@@ -209,7 +209,7 @@ of this plugin):
     instead of `evidence`.
   - fix → `fields:{ expected, check }` in the same call when the task still
     misses them (hotfix).
-  - feature → hand it to `kvendra-skills:new-feature` unless the user gives
+  - feature → hand it to the skill `new-feature` unless the user gives
     its specification and the decisions on its criteria.
   Never invent an evidence id. `finish` writes even when it warns: never
   call it again to clear a warning; follow its `evidence_plan` and report

@@ -22,7 +22,7 @@ The skill **auto-detects** the engine tier via `whoami` and **does not ask the u
 
 ## Step 0 — Initialization
 
-Resolve `project_id` from `$ARGUMENTS` or from the current workspace `CLAUDE.md` (if onboarding a new component for an existing project).
+Resolve `project_id` from `$ARGUMENTS` or from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) of the current workspace (if onboarding a new component for an existing project).
 
 Read `help({topic:"workspace-layout"})` to refresh the canonical metadata conventions before creating PRJ/CMP entities (forward-compatible if the schema evolves).
 
@@ -122,7 +122,7 @@ Call `whoami`. Decide the mode based on the response:
 
 | `whoami` response | Tier | Mode | MCP server |
 |---|---|---|---|
-| `tier:"pro"|"team"|"enterprise"`, `auth_mode:"jwt"`, `identity_source:"oidc"` | as returned | cloud | `kvendra-cloud` (Enterprise SaaS) |
+| `tier:"pro"|"team"|"enterprise"`, `auth_mode:"jwt"`, `identity_source:"oidc"` | as returned | cloud | the Kvendra server (Enterprise SaaS; see the kb-server block) |
 | `tier:"free"`, `mode:"local"` or empty | `free` | local | `kvendra-platform` self-host |
 | ambiguous / no response | — | ask user as fallback | — |
 
@@ -296,7 +296,7 @@ Read `$ARGUMENTS`:
   ```
   If it exists, abort with a message — the user probably wants `add-component` mode.
 
-- `add-component <COMPONENT_CODE>` → **new component mode**. Read PRJ from cwd's CLAUDE.md, confirm it exists in the KB.
+- `add-component <COMPONENT_CODE>` → **new component mode**. Read PRJ from the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) in cwd, confirm it exists in the KB.
 
 - Empty → ask the user interactively (Project ID + mode).
 
@@ -430,7 +430,7 @@ This is the deterministic transform applied at Step 5 once the answers are known
    Fill in Pre-conditions / Steps / Post-conditions / Variables / Validation / Rollback
    sections before running /deploy.>
    ```
-   `metadata.status: "stub"`, `tags: [..., "status:stub"]`. The future `kvendra-skills:deploy` skill refuses to run against stub STDs.
+   `metadata.status: "stub"`, `tags: [..., "status:stub"]`. The skill `deploy` refuses to run against stub STDs.
 
 ### Operational policy (only new project)
 
@@ -623,7 +623,7 @@ each one before writing any entity:
 2. **`IF-<PROJECT_ID>-<COMP>-<auto>`** for each interface auto-detected from the component's source tree (endpoints, SQS topics, DynamoDB tables, exported APIs, webhooks).
 
 3. **Initial STD-DEPLOY-PROCESS stub** (optional, recommended for backend/frontend components):
-   `STD-<PROJECT_ID>-<COMP>-DEPLOY-PROCESS` with a placeholder Steps section the owner fills later. Without it, the future `kvendra-skills:deploy` skill (REQ-KVD-SKILLS-629F77 Fase 3) cannot run for that component.
+   `STD-<PROJECT_ID>-<COMP>-DEPLOY-PROCESS` with a placeholder Steps section the owner fills later. Without it, the skill `deploy` (REQ-KVD-SKILLS-629F77 Fase 3) cannot run for that component.
 
 ## Step 6 — Generate CLAUDE.md
 

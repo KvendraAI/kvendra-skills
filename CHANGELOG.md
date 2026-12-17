@@ -56,13 +56,16 @@ Kvendra KB with the same content plus traceability links.
   `tester` and `validator` always record their runs with `record_run`. The
   `Skill(skill=...)` calls in `deploy`, `kvendra`, `release-manager` and
   `manual-writer` and the `subagent_type="Explore"` hint in `kvendra` now say
-  "run the skill `<name>` with `<arguments>`" and point to the block.
+  "run the skill `<name>` with `<arguments>`" and point to the block; the
+  "Agent call" wording in `bug` and `new-feature` now says "subagents (see
+  Delegation)".
 - **`tests/agentskills/run.sh`**, with one fixture per rule: no `mcp__` and
   no `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`, no Claude Code call shape
-  (`Skill(skill=`, `subagent_type=`) outside a canonical block that names
-  Claude Code as one option, the agentskills.io front-matter
-  rules, tiers equal to `tests/agentskills/tiers.tsv`, and no hooks or
-  scripts in kvendra-skills but `scripts/client-header.sh`.
+  (`Skill(skill=`, `subagent_type=`, `Agent call`) outside a canonical block
+  that names Claude Code as one option, the agentskills.io front-matter
+  rules, tiers equal to `tests/agentskills/tiers.tsv`, no hooks or
+  scripts in kvendra-skills but `scripts/client-header.sh`, and no
+  `tests/hook/` in kvendra-skills (the hook suites are in kvendra-guard).
 - INSTALL.md: «Upgrading to 4.0.0» and «Codex and Antigravity» (which
   folders to copy per tier; paths from the clients' documentation, not
   verified locally; the optional `X-Kvendra-Client` header).
@@ -80,6 +83,17 @@ Kvendra KB with the same content plus traceability links.
   block check» and «every marketplace plugin has the version of its
   plugin.json»; the Kvendra-server lint checks v2 and the whole file. The
   required job names (`hook-tests`, `lint-mcp-json`) do not change.
+- Every skill reads `project_id` from the Kvendra boot file (`CLAUDE.md`,
+  `AGENTS.md` or `GEMINI.md`), not only `CLAUDE.md`; `deploy` and
+  `onboard-project` name "the Kvendra server" instead of `kvendra-cloud`;
+  skills name each other as "the skill `<name>`", without the
+  `kvendra-skills:` namespace or a slash command, and `kvendra` no longer
+  names Claude Code's tools.
+- **Known limits outside Claude Code.** A few lines stay Claude
+  Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
+  text follows it in the prompt anyway, so the skill still gets it); `k-notes`
+  mentions `/mcp` and the plugin's install paths; `sync-claudemd` mentions
+  `/plugin marketplace update` in its help text.
 
 ### Unchanged
 - **`X-Kvendra-Client`.** `.mcp.json` keeps `headersHelper` and

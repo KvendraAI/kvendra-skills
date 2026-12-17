@@ -20,7 +20,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` and `component_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -354,8 +354,10 @@ Keep **FIXES** = one row per bug: `work_id`, `expected`, `check`, and
 
 ## PHASE 3 — Analysis (parallel)
 
-Launch ALL analyzers in ONE message, one Agent call per bug (N bugs = N
-Agent calls). Sequential launches are a protocol violation. Exception:
+Start ALL analyzers in parallel, one subagent per bug (N bugs = N
+subagents; see **Delegation**). Sequential launches are a protocol violation
+in a client with subagents; a client without them runs each analysis inline,
+one after another. Exception:
 `parallelize.analyzer_per_bug: false` in the policy forces serial runs.
 
 Arguments per bug: the bug report, its `work_id`, `expected`, `check`,

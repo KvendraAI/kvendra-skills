@@ -138,9 +138,17 @@ is no build step: copy the folders you want, or point your client at them.
   version. It is never required: the engine never blocks a call without it.
 - **Subagents.** The orchestrators (`bug`, `new-feature`) run their phases as
   subagents with the client's own mechanism; without subagents, the agent
-  follows each phase's `SKILL.md` inline.
+  follows each phase's `SKILL.md` inline. A skill that runs another skill
+  names it as "the skill `<name>`" (see the `kvendra:delegation v1` block).
+- **Boot file.** The skills read `project_id` from the Kvendra boot file:
+  `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, whichever the client reads.
 - **kvendra-guard does not apply.** It is a set of Claude Code hooks. In Codex
   and Antigravity use the client's own sandbox and approval settings.
+- **Known limits outside Claude Code.** A few lines stay Claude
+  Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
+  text follows it in the prompt anyway, so the skill still gets it); `k-notes`
+  mentions `/mcp` and the plugin's install paths; `sync-claudemd` mentions
+  `/plugin marketplace update` in its help text.
 
 ## Upgrading to 3.0.0
 

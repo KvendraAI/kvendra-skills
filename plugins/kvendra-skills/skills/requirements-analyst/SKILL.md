@@ -27,7 +27,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md`. Apply **No `work`, no run**
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). Apply **No `work`, no run**
 (Work cycle block below) before any write. content_locale: from your
 arguments, else `PRJ-<PROJ>.metadata.content_locale` (only when it is
 absent, `metadata.locale`). Every text you send to the KB (criteria,

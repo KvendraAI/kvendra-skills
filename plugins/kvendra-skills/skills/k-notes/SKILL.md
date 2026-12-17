@@ -28,7 +28,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md` only if the user later accepts the
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) only if the user later accepts the
 optional KB copy (Step 4). Drafting, sending and listing notes need no
 project and no KB read: do not load KB context for them.
 
@@ -255,7 +255,7 @@ Only after a successful send, OFFER (never by default, never silently):
 Do you want to keep a copy of this note in your own Kvendra KB? (yes / no)
 ```
 
-On an explicit "yes", and only if the `CLAUDE.md` gives a `project_id` (if it
+On an explicit "yes", and only if the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) gives a `project_id` (if it
 does not, say the copy needs a project and skip it), create ONE entity with the
 same text the user approved, nothing else added:
 

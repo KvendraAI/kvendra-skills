@@ -3,7 +3,7 @@ name: sync-claudemd
 description: Materialises the broker policy at .kvendra-protected from STD-{PROJ}-BROKER-POLICY, on every tier. On Pro and above that is all it does - the Kvendra server's boot_file tool generates CLAUDE.md from the KB and boot_check checks it. On the free tier (no boot_file) it also regenerates CLAUDE.md from the canonical template, preserving the Particulars section, and detects manual_version + tier drift.
 metadata:
   kvendra-invocation: "user"
-  kvendra-args: "[{PROJECT_ID} (optional, defaults to project_id from cwd CLAUDE.md)] [--dry-run] [--force] [--policy-only] [--enable-break-glass]"
+  kvendra-args: "[{PROJECT_ID} (optional, defaults to project_id from the Kvendra boot file in cwd: CLAUDE.md, AGENTS.md or GEMINI.md)] [--dry-run] [--force] [--policy-only] [--enable-break-glass]"
   kvendra-tier: "tooling"
 ---
 
@@ -37,7 +37,7 @@ pointing to the required broker primitive.
 ## Input
 
 `$ARGUMENTS` may be:
-- `<PROJECT_ID>` (uppercase 3-6 chars) → regen for that project. Default: project_id from `<cwd>/CLAUDE.md` Project section.
+- `<PROJECT_ID>` (uppercase 3-6 chars) → regen for that project. Default: project_id from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) in `<cwd>`, Project section.
 - `--dry-run` → show the diff vs the would-be regenerated CLAUDE.md AND `.kvendra-protected`, do NOT write.
 - `--force` → overwrite the Particularidades section too (DESTRUCTIVE).
 - `--policy-only` → write only `.kvendra-protected` (broker policy), leave `CLAUDE.md` untouched. Useful when the policy STD evolves independently of the CLAUDE.md template.
@@ -57,7 +57,7 @@ Look for a `boot_file` tool on the Kvendra server (load its deferred tools first
 
 ## Step 0 — Initialization + fail-safe
 
-Identify `project_id` from `$ARGUMENTS` or from the current workspace `CLAUDE.md` (Project section, `project_id:` line).
+Identify `project_id` from `$ARGUMENTS` or from the Kvendra boot file of the current workspace (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`; Project section, `project_id:` line).
 
 If the MCP for the project's tier (read from current CLAUDE.md `tier:` line) does not respond, or the canonical template cannot be fetched, STOP and notify the user with the canonical message. NO Bash fallback to write the CLAUDE.md from memory.
 

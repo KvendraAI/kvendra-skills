@@ -24,7 +24,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the `CLAUDE.md`.
+Identify `project_id` and `component_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -356,7 +356,7 @@ Then link the note or the REQ to the incident with `derives_from`:
 Both are written live by `work` (outside the TXN).
 
 Corrective code changes are not derived entities of the incident: hand them
-to `kvendra-skills:bug` or `kvendra-skills:to-do` (a fix with `expected`
+to the skill `bug` or the skill `to-do` (a fix with `expected`
 and `check`). Never link an ISSUE `part_of` the incident.
 
 ### 5c — PAT (if applicable)

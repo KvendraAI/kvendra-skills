@@ -38,7 +38,7 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md` of the current directory.
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) of the current directory.
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -340,7 +340,7 @@ book {PROJ} {COMP} [--from={repo-docs-dir}] [--no-pause]
 
 | Argument | Meaning |
 |----------|---------|
-| `{PROJ}` | project id (`<PROJ>`); defaults to the CLAUDE.md project if omitted |
+| `{PROJ}` | project id (`<PROJ>`); defaults to the project of the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) if omitted |
 | `{COMP}` | ONE bare component code (`<COMP>`), never `CMP-<PROJ>-<COMP>` |
 | `--from=` | an existing manual directory of the component repo (e.g. `docs/manual-{name}`) to use as a source; it is rewritten in English, never copied as is |
 | `--no-pause` | skip the plan pause (B4); only for orchestrated pipelines that run without gates |
@@ -681,7 +681,7 @@ publication {PROJ} {COMP...} [--include={ENTITY_ID,...}] [--manual={DOC_ID}]
 
 | Argument | Meaning |
 |----------|---------|
-| `{PROJ}` | project id (`<PROJ>`); defaults to the CLAUDE.md project if omitted |
+| `{PROJ}` | project id (`<PROJ>`); defaults to the project of the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) if omitted |
 | `{COMP...}` | one or more BARE component codes (`<COMP> <COMP2>`), never `CMP-<PROJ>-<COMP>` |
 | `--include=` | project-wide entities (no `component_id`) the user explicitly wants as sources, one by one |
 | `--manual=` | an existing card DOC to update instead of searching for one |

@@ -5,7 +5,7 @@
 # follow the agentskills.io format and name no client-specific tool prefix. Rules (one code each):
 #   prefix_bound          a SKILL.md contains `mcp__` (the Kvendra server block included)
 #   plugin_root_var       a SKILL.md contains CLAUDE_PLUGIN_ROOT
-#   client_call           a SKILL.md writes a Claude Code call (`Skill(skill=`, `subagent_type=`) outside a
+#   client_call           a SKILL.md writes a Claude Code call (`Skill(skill=`, `subagent_type=`, `Agent call`) outside a
 #                         canonical `<!-- kvendra:... -->` block that names Claude Code as one option
 #   no_front_matter       no front-matter between two `---` lines at the top
 #   key_not_allowed       a top-level key outside name, description, license, compatibility, metadata, allowed-tools
@@ -20,6 +20,8 @@
 #   tier_unlisted         a skill is not in tiers.tsv
 #   hooks_present         the package has a hooks/ directory (hooks live in kvendra-guard)
 #   scripts_present       the package has a script other than scripts/client-header.sh
+#   hook_tests_present    the package has tests/hook/ (the hook suites and fixtures live in kvendra-guard;
+#                         a merge from a 3.x branch can bring a fixture back there)
 #
 # Usage: bash run.sh               the fixtures, then the real package
 #        bash run.sh --fixtures    the fixtures only
@@ -41,7 +43,7 @@ FNR == NR {
 FNR == 1 { b = 0; inb = 0 }
 $0 ~ /^<!-- kvendra:[a-z0-9-]+ v[0-9]+ -->$/ { b++; inb = 1; next }
 $0 ~ /^<!-- \/kvendra:[a-z0-9-]+ -->$/ { inb = 0; next }
-(index($0, "Skill(skill=") || index($0, "subagent_type=")) && !(inb && cc[b]) { print FNR }'
+(index($0, "Skill(skill=") || index($0, "subagent_type=") || index($0, "Agent call")) && !(inb && cc[b]) { print FNR }'
 
 FM_AWK='
 NR == 1 { if ($0 != "---") { print "no_front_matter"; exit } fm = 1; next }
@@ -98,6 +100,7 @@ check_tree() {
     [ -f "$root/skills/$s/SKILL.md" ] || echo "tier_missing $s"
   done
   [ -e "$root/hooks" ] && echo "hooks_present hooks"
+  [ -e "$root/tests/hook" ] && echo "hook_tests_present tests/hook"
   if [ -d "$root/scripts" ]; then
     (cd "$root" && find scripts -type f ! -path scripts/client-header.sh) | sed 's/^/scripts_present /'
   fi

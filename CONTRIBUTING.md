@@ -299,7 +299,8 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    subagent, in any client) is required in every skill that runs another
    skill: `bug`, `new-feature`, `deploy`, `kvendra`, `release-manager` and
    `manual-writer`. Outside it, write "run the skill `<name>` with
-   `<arguments>`", never `Skill(skill=...)` or `subagent_type=`. The `kvendra:kb-server v2` block
+   `<arguments>`", never `Skill(skill=...)`, `subagent_type=`, "Agent
+   call", `kvendra-skills:<name>` or `/<name>`. The `kvendra:kb-server v2` block
    («Kvendra server»: engine calls use the bare tool name, whatever prefix the
    client adds) is required in every skill; it sits right before
    `## Kvendra rules (summary)`, or before `## External-execution policy`
@@ -323,12 +324,13 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
 7. **Agent Skills conformance** — the «Agent Skills conformance» step of
    `.github/workflows/hook-tests.yml` runs
    `plugins/kvendra-skills/tests/agentskills/run.sh`: no `mcp__` and no
-   `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; no `Skill(skill=` or
-   `subagent_type=` outside a canonical block that names Claude Code as one
-   option; the front-matter keys, name,
+   `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; no `Skill(skill=`,
+   `subagent_type=` or `Agent call` outside a canonical block that names
+   Claude Code as one option; the front-matter keys, name,
    description, compatibility and metadata rules of the table above;
    `metadata.kvendra-tier` equal to `tests/agentskills/tiers.tsv`; and no
-   `hooks/` and no script but `scripts/client-header.sh` in the package. One
+   `hooks/`, no `tests/hook/` and no script but `scripts/client-header.sh`
+   in the package. One
    fixture per rule under `tests/agentskills/fixtures/`.
 
 8. **Hooks live in kvendra-guard** — the hook scripts and their suites are in
