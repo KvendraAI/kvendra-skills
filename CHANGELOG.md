@@ -4,6 +4,27 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
+## [3.0.1] — 2026-12-17 — kvendra-guard: policy patterns starting with '-' no longer fail open (ISSUE-KVD-BB785A)
+
+> Patch release. One hook script changes; no skill, no `CLAUDE.md.template`
+> and no engine requirement change. Everything in 3.0.0 stays.
+
+### Fixed
+- **kvendra-guard no longer fails open on a policy pattern that starts with
+  `-`.** `match_re` in `scripts/block-unsafe-ops.sh` ran `grep -qE "$re"`, so a
+  `block_bash` or `require_broker` pattern such as
+  `--no-verify([[:space:]]|$)` was read by grep as an option: grep exited 2,
+  the hook took it as no-match and the command ran. The pattern now goes
+  through `grep -e`, which also covers `first_match` and `lookup_primitive`
+  (both use `match_re`).
+
+### Notes
+- New hook fixture `dash-leading-pattern` (blocks the matching command with
+  exit 2, lets the other one through, and grep never prints
+  "unrecognized option"), backed by an optional `forbidden_stderr_regex` in
+  `tests/hook/run-fixtures.sh`. The fixture fails when the fix is reverted.
+- Tracking: ISSUE-KVD-BB785A.
+
 ## [3.0.0] — 2026-12-11 — lint-claudemd retired; sync-claudemd is policy-only on Pro and above
 
 > Major release. One skill is removed (27 skills). No hook change. The plugin
