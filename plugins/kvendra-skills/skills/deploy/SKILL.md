@@ -1,8 +1,9 @@
 ---
 name: deploy
 description: Deploy a Kvendra component (e.g. CMP-KVD-WEB, CMP-KVD-ENTERPRISE) by executing the canonical deploy playbook from the KB. Generic, model-agnostic, STD-driven — no tech specifics in this skill.
-user_invocable: true
-args: "<CMP-id or component-code>  e.g. /deploy CMP-KVD-WEB  or  /deploy enterprise"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "{CMP-id or component-code}  e.g. /deploy CMP-KVD-WEB  or  /deploy enterprise"
 ---
 
 # Deploy v1 — Generic STD-driven deploy orchestrator
@@ -30,12 +31,12 @@ run.
 
 1. Resolve `project_id` + current `tier` from `<cwd>/CLAUDE.md` (per the canonical bootstrap protocol).
 2. Verify the MCP for the project's tier responds. If `kvendra-cloud` (or Platform local for tier:free) is unreachable: STOP and surface the canonical fail-safe message per `PAT-KVD-2CBB6D` L3. NO Bash fallback for the deploy itself.
-3. Verify the broker `kvendra` is connected (`mcp__kvendra__*` tools listed). If not: STOP — the deploy requires broker primitives for AWS/git/shell ops. Tell the user to reconnect.
+3. Verify the broker `kvendra` is connected (its tools `kvendra_git`, `kvendra_aws`, `kvendra_shell`… are listed, with whatever prefix your client adds). If not: STOP — the deploy requires broker primitives for AWS/git/shell ops. Tell the user to reconnect.
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -276,9 +277,9 @@ Walk the `## Steps` content and substitute every `{VAR}` placeholder with its va
 For each step in `## Steps` (in order):
 
 1. Identify the primitive needed (per the inline reference in the step):
-   - "`kvendra.aws operation: s3_sync`" → call `mcp__kvendra__kvendra_aws` with the right args.
-   - "`kvendra.shell exec`" → call `mcp__kvendra__kvendra_shell` with `binary` + `argv` + `accept_destructive: true`.
-   - "`kvendra.git commit/push`" → call `mcp__kvendra__kvendra_git`.
+   - "`kvendra.aws operation: s3_sync`" → call the broker tool `kvendra_aws` with the right args.
+   - "`kvendra.shell exec`" → call the broker tool `kvendra_shell` with `binary` + `argv` + `accept_destructive: true`.
+   - "`kvendra.git commit/push`" → call the broker tool `kvendra_git`.
    - `npm run build`, `cargo test`, etc. — Bash direct OK (no credentials).
 2. Pass the substituted command + args + the `vault_profile_required` profile_id.
 3. Capture exit code + stdout/stderr.

@@ -1,8 +1,9 @@
 ---
 name: new-feature
 description: Feature pipeline orchestrator on the Kvendra work cycle — coordinates 7 subagents + STD-driven deploy with TXN resilience and Kvendra KB traceability
-user_invocable: true
-args: "[feature description]"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[feature description]"
 ---
 
 # New Feature Pipeline — Orchestrator on the work cycle
@@ -107,10 +108,10 @@ exact sentence:
 skip your context-loading queries when the pack covers them; re-query only
 what is missing or suspect — the pack is an optimization, not a cage."
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -282,12 +283,15 @@ Gate summary and the Cancel path use them.
 Subagents: `kvendra-skills:requirements-analyst`, `kvendra-skills:planner`,
 `kvendra-skills:implementer`, `kvendra-skills:deploy` (STD-driven),
 `kvendra-skills:tester`, `kvendra-skills:validator`, `kvendra-skills:updater`.
-For each PHASE, launch one Agent whose prompt asks it to run the skill
-`kvendra-skills:<name>` with the Skill tool, followed by its arguments: the
-context and the ids above. Capture its output (the machine-output block when
+For each PHASE, run its skill as a subagent (see **Delegation** below),
+followed by its arguments: the context and the ids above. Capture its output (the machine-output block when
 the skill has one) and report progress. On failure: **Cancel path**.
-Launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel).
-Always launch `tester` and `validator` as subagents, even for a one-file change: they record the runs with `record_run`, and a phase you run inline records none. Never run their phases yourself.
+
+<!-- kvendra:delegation v1 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+To run a phase as a subagent, run the skill `<name>` of this package with your client's subagent mechanism, followed by its arguments. In Claude Code: launch one Agent whose prompt asks it to run the skill `kvendra-skills:<name>` with the Skill tool, followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+<!-- /kvendra:delegation -->
 
 ---
 

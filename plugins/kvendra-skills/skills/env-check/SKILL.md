@@ -1,15 +1,17 @@
 ---
 name: env-check
-description: Verify the environment is correctly configured — MCPs (kvendra-cloud KB + kvendra broker), tools, skills, CLAUDE.md, workspace marker, plugin hooks, account routing (multi-account), local variables and vault deny rules
-user_invocable: true
+description: Verify the environment is correctly configured — MCPs (kvendra-cloud KB + kvendra broker), tools, skills, CLAUDE.md, workspace marker, kvendra-guard hooks (optional), account routing (multi-account), local variables and vault deny rules
+compatibility: "Claude Code (reads ~/.claude, claude mcp and /plugin). Other clients: check the Kvendra server and the broker by hand."
+metadata:
+  kvendra-invocation: "user"
 ---
 
 # Env Check — Verify and repair the Kvendra environment
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## External-execution policy
@@ -125,7 +127,7 @@ States:
   - **Bug `session token store error: decode`** in versions 0.4.0-alpha.x: the
     session token file under the vault directory is written as a JWT but read
     as JSON. This is an **owner-manual** fix: the agent never reads, moves or
-    edits files under the vault directory (the plugin hooks deny it). Ask the
+    edits files under the vault directory (the kvendra-guard hooks deny it). Ask the
     owner to upgrade the `kvendra` CLI; as a workaround, the owner renames the
     affected `.token` file under `sessions/` to `.bak` from their own terminal
     and retries.
@@ -134,14 +136,14 @@ States:
 
 ### 5. The 7 broker primitives available
 
-Expected tools (prefix `mcp__kvendra__*`):
+Expected tools of the local MCP server `kvendra` (your client may add its own prefix):
 
 `kvendra.git, kvendra.github, kvendra.aws, kvendra.npm, kvendra.pypi,
 kvendra.http, kvendra.shell` (plus `kvendra.unsafe.raw_token` UNSAFE flag).
 
-NOTE on sanitisation: Claude Code may transform the dot into an underscore
-in the tool name (e.g. `mcp__kvendra__kvendra_git`). Verify with `/mcp` which
-exact names are registered locally — the "External-execution rules" block
+NOTE on sanitisation: the client may transform the dot into an underscore
+in the tool name (e.g. `kvendra_git`, shown with the client's prefix). Verify
+with `/mcp` which exact names are registered locally — the "External-execution rules" block
 uses the canonical dotted name, the agent must resolve the exact MCP prefix
 against the deferred tools list.
 
@@ -223,22 +225,28 @@ echo "protected: ${PROT:-NONE}"; echo "legacy: ${LEGACY:-NONE}"
     onboarded. Suggest `/onboard-project`. If the directory is intentionally
     outside Kvendra, this is expected — report it as informational.
 
-### 8. PreToolUse hook from the plugin installed
+### 8. kvendra-guard hooks (optional plugin)
+
+From kvendra-skills 4.0.0 the hooks live in the optional plugin `kvendra-guard`
+of the same marketplace; kvendra-skills ships none.
 
 ```bash
 # Look for the hook scripts in installed-plugin locations
-find ~/.claude/plugins -path '*kvendra-skills*' \( -name block-unsafe-ops.sh \
+find ~/.claude/plugins -path '*kvendra-guard*' \( -name block-unsafe-ops.sh \
   -o -name deny-vault-paths.sh -o -name 'lvr-scan-*.sh' \) 2>/dev/null
 ```
 
-- **Found and executable** → hook active. From 1.21.0 the plugin ships four
-  scripts: `block-unsafe-ops.sh` (Bash policy + built-in vault-path rule),
-  `deny-vault-paths.sh` (file tools), `lvr-scan-tool-input.sh` (KB writes) and
-  `lvr-scan-subagent.sh` (subagent reports). The last three are **brakes, not
-  controls**: the guarantee that a local value never leaves the machine is in
-  the `kvendra` broker. Missing `lvr-scan-*` on 1.21.0+ → WARN (reinstall).
-- **Not found** → the `kvendra-skills` plugin is not installed or is
-  incomplete. Reinstall with `/plugin install kvendra-skills` or equivalent.
+- **Found and executable** → **INSTALLED**. kvendra-guard ships four
+  scripts for this check: `block-unsafe-ops.sh` (Bash policy + built-in
+  vault-path rule), `deny-vault-paths.sh` (file tools), `lvr-scan-tool-input.sh`
+  (KB writes) and `lvr-scan-subagent.sh` (subagent reports). They are **brakes,
+  not controls**: the guarantee that a local value never leaves the machine is
+  in the `kvendra` broker. Some scripts missing → WARN (reinstall kvendra-guard).
+- **Not found** → **WARN (guard not installed, optional)**, never an ERROR.
+  Without it there are no local brakes; the broker allowlists and the vault
+  encryption are unchanged. If the user works with the local vault or a
+  `.kvendra-protected` policy, recommend
+  `/plugin install kvendra-guard@kvendra-marketplace`.
 
 ### 9. Skills available
 
@@ -364,7 +372,7 @@ OK = every declared key present, verified and `type_ok`; WARN otherwise.
 Applies only when the `kvendra` CLI is installed (see the CLI gate in
 check 11); without it → **N/A (no kvendra CLI)**.
 
-A plugin cannot declare `permissions.deny`, so the plugin hooks
+A plugin cannot declare `permissions.deny`, so the kvendra-guard hooks
 (`deny-vault-paths.sh` + the built-in rule of `block-unsafe-ops.sh`) are the
 first brake and the owner's settings are the second. Check — **read only, never
 edit** — that the user settings carry the recommended entries:
@@ -405,7 +413,7 @@ EOF
 | 5 | 7 broker primitives | OK / N/7 / N/A | <missing list> |
 | 6 | CLAUDE.md + Project Identity | OK / PARTIAL / NONE | project_id: X, tier: Y |
 | 7 | Broker-policy marker | OK / OK (broker-less) / WARN / ERROR (legacy) | <path or cause> |
-| 8 | PreToolUse hook | INSTALLED / MISSING | <path> |
+| 8 | kvendra-guard hooks | INSTALLED / WARN (guard not installed, optional) / WARN (incomplete) | <path> |
 | 9 | Skills | OK / N skills | <list or missing> |
 | 10 | Account routing | OK / OK (single account) / ERROR (account fallback) | tenant_id, tier, KVENDRA_WS, installed URL |
 | 11 | Local variables | OK / WARN / N/A / N/A (no kvendra CLI) | missing, unverified, wrong type, undeclared (keys only, never values) |

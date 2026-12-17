@@ -1,8 +1,9 @@
 ---
 name: k-notes
 description: K-notes — send feedback, a suggestion, an idea, a question, a bug report or praise to the Kvendra team, and list your notes and the team's replies. Every note is shown in full and sent only after explicit confirmation.
-user_invocable: true
-args: "[optional: list | the gist of your note]  empty = draft a new note; list = your notes and replies"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[optional: list | the gist of your note]  empty = draft a new note; list = your notes and replies"
 ---
 
 # K-notes — feedback channel to the Kvendra team
@@ -29,10 +30,10 @@ Identify `project_id` from the `CLAUDE.md` only if the user later accepts the
 optional KB copy (Step 4). Drafting, sending and listing notes need no
 project and no KB read: do not load KB context for them.
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
