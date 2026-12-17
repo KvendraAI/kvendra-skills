@@ -211,6 +211,20 @@ CONFIGURATION
                           praise) to the Kvendra team after showing the
                           exact note; list your notes and replies (Pro+)
   /user-help [topic]      This help
+
+TIERS (metadata.kvendra-tier of each skill; all ship in one package)
+  core      needed, or kept on the measured data: analyzer, bug,
+            release-manager, tester, updater, validator, deploy,
+            regression, manual-writer, doc-indexer, incident-manager,
+            k-notes
+  optional  passes with large models, helps small ones: new-feature,
+            requirements-analyst, planner, implementer,
+            interface-validator, functional-expert, changelog, kvendra,
+            to-do, to-do-summary
+  tooling   environment and lifecycle: onboard-project, sync-claudemd,
+            env-check, version, user-help
+  Local hooks (Bash policy, vault-path deny) are in the optional
+  kvendra-guard plugin, for Claude Code only.
 ```
 
 ## SECTION: to-do — Tasks, notes and the work cycle
