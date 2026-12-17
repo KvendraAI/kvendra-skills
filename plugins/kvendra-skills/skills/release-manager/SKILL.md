@@ -133,6 +133,15 @@ See `help({topic:"broker-policy"})` for the schema and resolution
 order. Ops blocked by policy fail with a `[KVD-PROTECTED]` error
 pointing to the required broker primitive.
 
+
+<!-- kvendra:delegation v1 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
+- **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
+- **As a subagent** (only where this skill says so): run the skill `<name>` with your client's subagent mechanism, followed by its arguments. In Claude Code: launch one Agent whose prompt asks it to run the skill `kvendra-skills:<name>` with the Skill tool, followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
+<!-- /kvendra:delegation -->
 ## Note on REL IDs — SemVer regex
 
 REL uses **`force_id`** because its entity_id is SemVer, not sequential.
@@ -155,8 +164,9 @@ name it from `name` and `component`.
 ### Invocation by another skill (`--auto`)
 
 The pipelines (`new-feature`, `bug`) and `deploy` call this skill for their
-release-tracking step with `--auto`, e.g.
-`Skill(skill="kvendra-skills:release-manager", args="create --component <COMP> --road <ROAD-id> --type minor --auto")`.
+release-tracking step with `--auto`: they run the skill `release-manager` in
+their own session (see **Delegation**), e.g. with
+`create --component <COMP> --road <ROAD-id> --type minor --auto`.
 In `--auto` mode the skill never prompts: any confirmation it would ask the
 user for counts as a failed prerequisite. The action then does not proceed: a
 missing prerequisite returns `gate_missing` and the caller reports it as a

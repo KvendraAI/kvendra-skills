@@ -176,6 +176,15 @@ See `help({topic:"broker-policy"})` for the schema and resolution
 order. Ops blocked by policy fail with a `[KVD-PROTECTED]` error
 pointing to the required broker primitive.
 
+
+<!-- kvendra:delegation v1 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
+- **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
+- **As a subagent** (only where this skill says so): run the skill `<name>` with your client's subagent mechanism, followed by its arguments. In Claude Code: launch one Agent whose prompt asks it to run the skill `kvendra-skills:<name>` with the Skill tool, followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
+<!-- /kvendra:delegation -->
 ## Step 1 — Resolve target component
 
 Parse `$ARGUMENTS`:
@@ -203,7 +212,8 @@ is a blocker reported on the first line of the Output (Step 8).
    ```
 2. **1 result** → that is the deploy's REL. **0 results** → create it in
    `planning` through the release manager (it computes the next version):
-   `Skill(skill="kvendra-skills:release-manager", args="create --component <COMP> --type patch --auto")`.
+   run the skill `release-manager` with
+   `create --component <COMP> --type patch --auto`, in this session (see **Delegation**).
 3. If the REL cannot be found or created (tool error, `403`, a pending
    proposal, an invalid id): note the reason, continue with the deploy with no
    REL, and let Step 8 report it.
@@ -324,7 +334,8 @@ declared non-production environment (e.g. `staging`) leaves the REL
 2. **Ship** — publish the REL through the release manager; it is one `work`
    `release` call that takes over the open REL, links the members and moves
    it to `released`, then stamps the deploy:
-   `Skill(skill="kvendra-skills:release-manager", args="close <REL-id> --members <id>[,<id>...] --sha <SHA> --auto")`
+   run the skill `release-manager` with
+   `close <REL-id> --members <id>[,<id>...] --sha <SHA> --auto`, in this session (see **Delegation**)
    (leave out `--members` when the REL already has its members). Read its
    `RELEASE RESULT` block. `status: released` → the release is published by
    `work`, and the release manager stamped `deployed_sha`, `deployed_date`

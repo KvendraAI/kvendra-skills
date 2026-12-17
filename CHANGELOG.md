@@ -42,14 +42,25 @@ Kvendra KB with the same content plus traceability links.
   the guard alone with no kvendra-skills beside it.
 - **`metadata.kvendra-tier`** on every skill (`core`, `optional`, `tooling`,
   from the C7 table below) and `metadata.kvendra-review` where a decision is
-  open. All tiers ship in the same package; no skill is retired.
-- **`kvendra:delegation v1`**, a canonical block in `bug` and `new-feature`:
-  in Claude Code an Agent that runs the skill with the Skill tool, as before;
-  in another client its own subagents; without subagents the phase's
-  `SKILL.md` followed inline. `tester` and `validator` always record their
-  runs with `record_run`.
+  open: `merge-candidate` (changelog, kvendra, to-do, to-do-summary),
+  `engine-S13` (manual-writer, doc-indexer), `engine-S14` (incident-manager,
+  k-notes). All tiers ship in the same package; no skill is retired.
+- **`kvendra:delegation v1`**, a canonical block in every skill that runs
+  another skill (`bug`, `new-feature`, `deploy`, `kvendra`,
+  `release-manager`, `manual-writer`). In this session (the default, and
+  always for an orchestrator): the client's skill mechanism, in Claude Code
+  the Skill tool, as before; without one, the named `SKILL.md` followed
+  inline. As a subagent (the pipeline phases): in Claude Code an Agent that
+  runs the skill with the Skill tool, as before; in another client its own
+  subagents; without subagents the phase's `SKILL.md` followed inline.
+  `tester` and `validator` always record their runs with `record_run`. The
+  `Skill(skill=...)` calls in `deploy`, `kvendra`, `release-manager` and
+  `manual-writer` and the `subagent_type="Explore"` hint in `kvendra` now say
+  "run the skill `<name>` with `<arguments>`" and point to the block.
 - **`tests/agentskills/run.sh`**, with one fixture per rule: no `mcp__` and
-  no `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`, the agentskills.io front-matter
+  no `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`, no Claude Code call shape
+  (`Skill(skill=`, `subagent_type=`) outside a canonical block that names
+  Claude Code as one option, the agentskills.io front-matter
   rules, tiers equal to `tests/agentskills/tiers.tsv`, and no hooks or
   scripts in kvendra-skills but `scripts/client-header.sh`.
 - INSTALL.md: «Upgrading to 4.0.0» and «Codex and Antigravity» (which
@@ -89,7 +100,7 @@ Kvendra KB with the same content plus traceability links.
 | T1h / T1v feature + release | new-feature, requirements-analyst, planner, implementer, interface-validator, functional-expert | Sonnet passes U1–U4; Haiku fails U1/U2/U3 (T1h) and U3 (T1v) | optional | `optional` |
 | T4h | deploy, regression | 5.95/6.42 (Haiku, n=3) | needed with Haiku (provisional) | `core` |
 | T5h | manual-writer, doc-indexer | 4.67/6.61 | skill convention; engine S13 later | `core` + `engine-S13` |
-| T7h | incident-manager, k-notes | 2.72/5.06 | protocol; engine S14 later | `core` (k-notes + `engine-S14`) |
+| T7h | incident-manager, k-notes | 2.72/5.06 | protocol; engine S14 later | `core` + `engine-S14` |
 | T3h | changelog, kvendra, to-do, to-do-summary | 7/7 | not needed (provisional) | `optional` + `merge-candidate` (4.1) |
 | C15 | onboard-project, sync-claudemd, env-check | reused | — | `tooling` |
 | static | version, user-help | no bench | — | `tooling` |

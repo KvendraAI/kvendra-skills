@@ -194,7 +194,7 @@ quoted strings. No value may hold anything shaped like `<...>`: write `{name}`.
 
 ### Subagent vs orchestrator
 
-- **Orchestrator** (`bug`, `new-feature`, `release-manager`, `incident-manager`): opens a `txn_create`, delegates to subagents via Agent, closes with `txn_activate` (or `txn_cancel` on failure). Delegation goes through the canonical `kvendra:delegation v1` block (in Claude Code an Agent that runs the skill with the Skill tool; in another client its own subagents; without subagents, the subagent's `SKILL.md` followed inline). May coordinate multiple phases with explicit PAUSE points for user confirmation.
+- **Orchestrator** (`bug`, `new-feature`, `release-manager`, `incident-manager`): opens a `txn_create`, delegates to subagents via Agent, closes with `txn_activate` (or `txn_cancel` on failure). Delegation goes through the canonical `kvendra:delegation v1` block (in Claude Code an Agent that runs the skill with the Skill tool, or the Skill tool in this session; in another client its own subagents or skill mechanism; without them, the named `SKILL.md` followed inline). May coordinate multiple phases with explicit PAUSE points for user confirmation.
 - **Subagent** (e.g. `planner`, `implementer`, `tester`, `validator`, `analyzer`, `updater`): receives `txn_id` via args, creates draft entities tagged with that TXN, returns a structured report to the orchestrator. Does NOT open or close TXNs.
 
 `metadata.kvendra-invocation` should be `user` for orchestrators and lifecycle managers (e.g. `release-manager`, `to-do`, `incident-manager`); `subagent` for pure subagents.
@@ -295,8 +295,11 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    `implementer`; it sits right after `## Kvendra rules (summary)`. The
    `kvendra:evidence-attachments v1` block is required in `tester`,
    `validator` and `regression`. The `kvendra:delegation v1` block
-   («Delegation»: how an orchestrator runs a subagent skill in any client) is
-   required in `bug` and `new-feature`. The `kvendra:kb-server v2` block
+   («Delegation»: how a skill runs another skill, in this session or as a
+   subagent, in any client) is required in every skill that runs another
+   skill: `bug`, `new-feature`, `deploy`, `kvendra`, `release-manager` and
+   `manual-writer`. Outside it, write "run the skill `<name>` with
+   `<arguments>`", never `Skill(skill=...)` or `subagent_type=`. The `kvendra:kb-server v2` block
    («Kvendra server»: engine calls use the bare tool name, whatever prefix the
    client adds) is required in every skill; it sits right before
    `## Kvendra rules (summary)`, or before `## External-execution policy`
@@ -320,7 +323,9 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
 7. **Agent Skills conformance** — the «Agent Skills conformance» step of
    `.github/workflows/hook-tests.yml` runs
    `plugins/kvendra-skills/tests/agentskills/run.sh`: no `mcp__` and no
-   `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; the front-matter keys, name,
+   `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; no `Skill(skill=` or
+   `subagent_type=` outside a canonical block that names Claude Code as one
+   option; the front-matter keys, name,
    description, compatibility and metadata rules of the table above;
    `metadata.kvendra-tier` equal to `tests/agentskills/tiers.tsv`; and no
    `hooks/` and no script but `scripts/client-header.sh` in the package. One

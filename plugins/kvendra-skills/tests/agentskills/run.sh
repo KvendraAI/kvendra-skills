@@ -5,6 +5,8 @@
 # follow the agentskills.io format and name no client-specific tool prefix. Rules (one code each):
 #   prefix_bound          a SKILL.md contains `mcp__` (the Kvendra server block included)
 #   plugin_root_var       a SKILL.md contains CLAUDE_PLUGIN_ROOT
+#   client_call           a SKILL.md writes a Claude Code call (`Skill(skill=`, `subagent_type=`) outside a
+#                         canonical `<!-- kvendra:... -->` block that names Claude Code as one option
 #   no_front_matter       no front-matter between two `---` lines at the top
 #   key_not_allowed       a top-level key outside name, description, license, compatibility, metadata, allowed-tools
 #   name_shape            name is not ^[a-z0-9]+(-[a-z0-9]+)*$ or is longer than 64 characters
@@ -27,6 +29,19 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+# Lines with a Claude Code call shape, unless inside a canonical block that names Claude Code.
+CALL_AWK='
+FNR == NR {
+  if ($0 ~ /^<!-- kvendra:[a-z0-9-]+ v[0-9]+ -->$/) { b++; inb = 1; next }
+  if ($0 ~ /^<!-- \/kvendra:[a-z0-9-]+ -->$/) { inb = 0; next }
+  if (inb && index($0, "Claude Code")) cc[b] = 1
+  next
+}
+FNR == 1 { b = 0; inb = 0 }
+$0 ~ /^<!-- kvendra:[a-z0-9-]+ v[0-9]+ -->$/ { b++; inb = 1; next }
+$0 ~ /^<!-- \/kvendra:[a-z0-9-]+ -->$/ { inb = 0; next }
+(index($0, "Skill(skill=") || index($0, "subagent_type=")) && !(inb && cc[b]) { print FNR }'
 
 FM_AWK='
 NR == 1 { if ($0 != "---") { print "no_front_matter"; exit } fm = 1; next }
@@ -71,6 +86,7 @@ check_tree() {
     dir="$(basename "$(dirname "$f")")"
     grep -q 'mcp__' "$f" && echo "prefix_bound $dir"
     grep -q 'CLAUDE_PLUGIN_ROOT' "$f" && echo "plugin_root_var $dir"
+    [ -n "$(awk "$CALL_AWK" "$f" "$f")" ] && echo "client_call $dir"
     out="$(LC_ALL=en_US.UTF-8 awk -v dir="$dir" "$FM_AWK" "$f")"
     printf '%s\n' "$out" | grep -v '^TIER' | grep -v '^$' | sed "s/\$/ $dir/"
     got="$(printf '%s\n' "$out" | awk -F '\t' '$1 == "TIER" { print $2 "\t" $3 }')"

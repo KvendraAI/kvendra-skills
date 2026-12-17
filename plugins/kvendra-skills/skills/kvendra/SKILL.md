@@ -173,6 +173,15 @@ See `help({topic:"broker-policy"})` for the schema and resolution
 order. Ops blocked by policy fail with a `[KVD-PROTECTED]` error
 pointing to the required broker primitive.
 
+
+<!-- kvendra:delegation v1 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
+- **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
+- **As a subagent** (only where this skill says so): run the skill `<name>` with your client's subagent mechanism, followed by its arguments. In Claude Code: launch one Agent whose prompt asks it to run the skill `kvendra-skills:<name>` with the Skill tool, followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
+<!-- /kvendra:delegation -->
 ## Step 1 — Load Kvendra KB context
 
 Load progressively by relevance:
@@ -210,7 +219,8 @@ Depending on the topic:
 - **Design decision**: options with trade-offs, referencing ADRs.
 - **Optimization**: compare against SLA, analyze cost impact.
 
-For deep codebase investigations, use Agent with subagent_type="Explore".
+For deep codebase investigations, use an exploration subagent if your
+client has one, or search the code inline (see **Delegation**).
 
 ## Step 3 — Present findings
 
@@ -259,24 +269,16 @@ reference `{{cfg:<key>}}`, never the value. Credentials (tokens, passwords,
 keys) go to the vault, never to CFG.
 
 ### ISSUE:
-```
-Skill(skill="kvendra-skills:to-do", args="create <description>")
-```
+Run the skill `to-do` with `create <description>`, in this session (see **Delegation**).
 
 ### BUG:
-```
-Skill(skill="kvendra-skills:bug", args="<bug description>")
-```
+Run the skill `bug` with `<bug description>`, in this session (see **Delegation**).
 
 ### FEATURE:
-```
-Skill(skill="kvendra-skills:new-feature", args="<feature description>")
-```
+Run the skill `new-feature` with `<feature description>`, in this session (see **Delegation**).
 
 ### REQ:
-```
-Skill(skill="kvendra-skills:requirements-analyst", args="<requirement>")
-```
+Run the skill `requirements-analyst` with `<requirement>`, in this session (see **Delegation**).
 
 ### ROAD item:
 Create the ROAD entry directly in the KB:
@@ -331,10 +333,11 @@ or 1 (ISSUE).
 
    b. **Retrospective chore** (required): open it, then close it through the
       work cycle with the evidence of what you ran:
-      `Skill(skill="kvendra-skills:to-do", args="create <description> --type=chore")`, then
-      `Skill(skill="kvendra-skills:to-do", args="close <work_id> --evidence=<TEST or RUN id>")`
+      run the skill `to-do` in this session (see **Delegation**) with
+      `create <description> --type=chore`, then with
+      `close <work_id> --evidence=<TEST or RUN id>`
       when you ran tests (cite only an id you created or read), or
-      `Skill(skill="kvendra-skills:to-do", args="close <work_id> --evidence-none=\"<why no test applies, 5+ words>\"")`.
+      `close <work_id> --evidence-none="<why no test applies, 5+ words>"`.
       Never write `status: done` on it directly.
 
    c. **PAT** if a useful lesson surfaced:

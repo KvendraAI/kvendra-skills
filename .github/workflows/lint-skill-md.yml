@@ -598,12 +598,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # ISSUE-KVD-0DE183: the orchestrators delegate through one canonical
-          # block, identical in every carrier: Claude Code's Agent + Skill tool,
-          # another client's subagents, or inline without subagents.
+          # ISSUE-KVD-0DE183: every skill that runs another skill does it through one
+          # canonical block, identical in every carrier: in this session (Claude Code's
+          # Skill tool, another client's skill mechanism, or the SKILL.md inline) or as
+          # a subagent (Claude Code's Agent + Skill tool, another client's subagents,
+          # or inline without subagents).
           open='<!-- kvendra:delegation v1 -->'
           close='<!-- /kvendra:delegation -->'
-          required="bug new-feature"
+          required="bug new-feature deploy kvendra release-manager manual-writer"
           tmp=$(mktemp -d); fail=0; ref=""
           for s in $required; do
             f="plugins/kvendra-skills/skills/$s/SKILL.md"
