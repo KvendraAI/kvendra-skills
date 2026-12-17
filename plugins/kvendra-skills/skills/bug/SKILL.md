@@ -303,7 +303,7 @@ use both. Report progress to the user after each phase.
 
 This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
 - **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
-- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change: running their phase inline is a protocol violation, never a shortcut. The reason is `record_run`: in every mode `tester` and `validator` record each run with `record_run`, and a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
 - **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
 <!-- /kvendra:delegation -->
 
@@ -316,14 +316,18 @@ If a phase fails, follow the **Cancel path**.
 If $ARGUMENTS already describes a concrete bug (what happens and what should
 happen), skip PHASES 1 and 2: that report is the one confirmed bug.
 
-Otherwise launch `functional-expert` with the target. Capture **TEST_PLAN**.
+Otherwise launch a subagent whose prompt starts with "Run the skill `functional-expert`", followed by the target. Capture **TEST_PLAN**.
 0 flows → `txn_activate` (nothing written) and stop.
 
 ## PHASE 2 — Exploratory run
 
-Launch `tester` with the TEST_PLAN, `mode: explore` and `txn_id`. It records
+Launch a subagent whose prompt starts with "Run the skill `tester`", followed by the TEST_PLAN, `mode: explore`
+and `txn_id`. It records
 one RUN (draft) per execution and returns the run ids and **BUG_REPORT**.
-0 bugs → go to **Close the TXN**.
+0 bugs → go to **Close the TXN**. Even for a one-file change, an orchestrator in a client with subagents
+never runs this phase inline (see **Delegation**): doing so is a protocol
+violation, because the phase is proven only by the runs it records with
+`record_run`.
 
 ## PHASE 2b — One fix task per confirmed bug
 
@@ -380,7 +384,7 @@ discarded → go to **Close the TXN**.
 
 ## PHASE 4 — Fix
 
-Launch `implementer` with the analyses, the merged KB sources, each
+Launch a subagent whose prompt starts with "Run the skill `implementer`", followed by the analyses, the merged KB sources, each
 `work_id` with its `expected` and `check`, and `txn_id`. It fixes the code,
 adds a regression test that runs the check, commits locally (never pushes)
 and returns per `work_id`: `commit`, `files`, `test_command`. `commit: blocked`
@@ -388,16 +392,20 @@ and returns per `work_id`: `commit`, `files`, `test_command`. `commit: blocked`
 
 ## PHASE 5 — Test and validation loop (max 3 iterations per bug)
 
-1. Launch `tester` with `mode: verify`, each `work_id`, its `test_command`,
+1. Launch a subagent whose prompt starts with "Run the skill `tester`", followed by `mode: verify`, each `work_id`, its `test_command`,
    `commit` and `check`, and `txn_id`. It records each execution with
    `record_run` and returns the run ids.
 2. Resolve the validator level: explicit user override > policy
    `validator_level_by_type` keyed by the change type (fix or hotfix;
    security → exhaustive) >
-   `validator_level_default` (`auto` = by severity). Launch `validator`
-   with the level, `kind: fix`, each `work_id` with `expected`, `check`,
+   `validator_level_default` (`auto` = by severity). Launch a subagent whose prompt starts with "Run the skill `validator`", followed by
+   the level, `kind: fix`, each `work_id` with `expected`, `check`,
    the run ids and `txn_id`. It returns per `work_id` a verdict and
-   `check_run` (the RUN id that proves the check).
+   `check_run` (the RUN id that proves the check). Even for a one-file
+   change, an orchestrator in a client with subagents never runs `tester`
+   (step 1) or `validator` inline (see **Delegation**): doing so is a protocol
+   violation, because each phase is proven only by the runs it records with
+   `record_run`.
 3. Verdict fail → back to analyzer + implementer for that bug. After 3
    failed iterations the bug is BLOCKED.
 
@@ -413,7 +421,8 @@ Keep **VALIDATED** (`work_id` → `check_run`) and **BLOCKED** (`work_id` → re
   task. `finish` writes even when it warns: never call it again to clear a
   warning. Add every `warnings[]` entry and any `advice_skipped` to
   GATE_WARNINGS, and repair what its `evidence_plan` names now: launch
-  `tester` with the check, no `work_id` and `no_record`, then run
+  a subagent whose prompt starts with "Run the skill `tester`", followed by
+  the check, no `work_id` and `no_record`, then run
   `evidence_plan.record` and `evidence_plan.retry` exactly as the engine
   wrote them, replacing only their markers.
 - `GATE_REJECTED` on `finish`: nothing was written. Follow the rule
@@ -422,7 +431,7 @@ Keep **VALIDATED** (`work_id` → `check_run`) and **BLOCKED** (`work_id` → re
   BLOCKED with that code (paused below) and reported on the first line.
 - BLOCKED: `work({ op:"pause", work_id, reason:"<why it is blocked, 5+ words>" })`.
 - When the implementer listed KB entities to update (IF, STD, PAT), or
-  GATE_WARNINGS is not empty: launch `updater` with those notes, `txn_id`,
+  GATE_WARNINGS is not empty: launch a subagent whose prompt starts with "Run the skill `updater`", followed by those notes, `txn_id`,
   each closed `work_id` with its `check_run`, and `gate_warnings` (the
   GATE_WARNINGS list, each marked repaired or not). It writes drafts and
   runs the engine's `evidence_plan` calls only; it never changes task

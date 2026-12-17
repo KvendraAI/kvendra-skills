@@ -327,7 +327,8 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; no `Skill(skill=`,
    `subagent_type=` or `Agent call` outside a canonical block that names
    Claude Code as one option; no sentence that launches, starts or runs a
-   subagent without "Run the skill `<name>`" (`delegation_unnamed`); no
+   subagent, or launches a skill by name ("Launch `planner` with …"), without
+   "Run the skill `<name>`" (`delegation_unnamed`); no
    `/<skill-name>` or
    `/kvendra-skills:<skill-name>` slash hint outside a canonical block, except in the skills of
    `tests/agentskills/client-specific.tsv`; the front-matter keys, name,

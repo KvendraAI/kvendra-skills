@@ -295,7 +295,7 @@ the skill has one) and report progress. On failure: **Cancel path**.
 
 This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
 - **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
-- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change: running their phase inline is a protocol violation, never a shortcut. The reason is `record_run`: in every mode `tester` and `validator` record each run with `record_run`, and a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
 - **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
 <!-- /kvendra:delegation -->
 
@@ -329,7 +329,7 @@ This skill runs other skills of this package by name: "run the skill `<name>` wi
 
 ## PHASE 0 — Requirements and placement
 
-Launch `requirements-analyst` with the description, `work_id`, the
+Launch a subagent whose prompt starts with "Run the skill `requirements-analyst`", followed by the description, `work_id`, the
 placement `candidates` and `txn_id`. It sends `fill` (placement +
 criteria) and returns **REQUIREMENTS_REPORT** with `spec_id`, the placement
 and the criteria ids. With a blocking alarm it returns the `fill` payload
@@ -365,7 +365,7 @@ signals pause, every other signal is auto-resolved and logged.
 
 ## PHASE 1 — Spec design
 
-Launch `planner` with ENRICHED_REQUIREMENT + `spec_id` + criteria +
+Launch a subagent whose prompt starts with "Run the skill `planner`", followed by ENRICHED_REQUIREMENT + `spec_id` + criteria +
 `txn_id`. It records the technical design as a draft DOC in the TXN and
 returns **SPEC** (verifications, scope, implementation plan, test cases per
 criterion, `frontend_deploy_independent`, `extra_tasks`), the DOC id and
@@ -414,8 +414,8 @@ line: `AUTONOMY GATE — auto-approved | auto-resolved: N signals | HARD FLOOR p
 
 ## PHASE 2 — Backend implementation (conditional)
 
-Only if the SPEC requires backend work. Launch `implementer` with the
-Backend section of the SPEC, the design DOC id, its **KB sources** list
+Only if the SPEC requires backend work. Launch a subagent whose prompt starts with "Run the skill `implementer`", followed by
+the Backend section of the SPEC, the design DOC id, its **KB sources** list
 (verbatim), `work_id`, `spec_id`, the criteria ids and `txn_id`. Capture
 **IMPL_BACKEND** (its IMPLEMENTER RESULT: `commit`, `test_command`,
 `criteria_tests`). `commit: blocked` → **Cancel path** with that reason
@@ -429,34 +429,38 @@ Only if PHASE 2 executed. Skip it — one progress line
 - `CMP-<PROJ>-<COMP>.metadata.deploy` is `"none"` (`entity_get` of the CMP);
 - there is no deploy playbook: `entity_query({ entity_type:"STD", project_id:<PROJ>, component_id:"<COMP>", tags_all:["scope:deploy","scope:process"], status:"active", limit:1 })` returns 0 rows.
 
-Otherwise launch `deploy` (it runs the `STD-<PROJECT>-<COMP>-DEPLOY-PROCESS`
-playbook through broker primitives) with `--release-by new-feature`: this
+Otherwise launch a subagent whose prompt starts with "Run the skill `deploy`", followed by
+`--release-by new-feature` (it runs the `STD-<PROJECT>-<COMP>-DEPLOY-PROCESS`
+playbook through broker primitives): this
 pipeline owns the release (PHASE 8). Capture its release handoff (SHA,
 environment, result) as **DEPLOY_RESULT**. On failure: **Cancel path**.
 
 **Parallel mode**: when the resolved policy has
 `parallelize.frontend_with_deploy: true` AND the SPEC declares
-`frontend_deploy_independent: yes`, launch `deploy` and the frontend
-`implementer` (PHASE 4a) in parallel, as two subagents whose prompts start
-with "Run the skill `deploy`" and "Run the skill `implementer`" (see
-**Delegation**);
+`frontend_deploy_independent: yes`, launch two subagents in parallel, one
+whose prompt starts with "Run the skill `deploy`" (PHASE 3) and one whose
+prompt starts with "Run the skill `implementer`" (the frontend, PHASE 4a;
+see **Delegation**);
 otherwise, or in a client without subagents, serial. On deploy failure in parallel mode: **Cancel path** (the frontend
 output stays local; no KB draft survives).
 
 ## PHASE 4 — Frontend implementation + Tests
 
 **4a — Frontend (if applicable)** — skip if already launched in parallel
-with PHASE 3. Launch `implementer` with the Frontend section of the SPEC,
+with PHASE 3. Launch a subagent whose prompt starts with "Run the skill `implementer`", followed by the Frontend section of the SPEC,
 the design DOC id, the **KB sources** list (verbatim), `work_id`,
 `spec_id`, the criteria ids and `txn_id`. Capture **IMPL_FRONTEND**
 (IMPLEMENTER RESULT, as in PHASE 2).
 
-**4b — Tests** — launch `tester` with `mode: verify`, the SPEC test cases,
+**4b — Tests** — launch a subagent whose prompt starts with "Run the skill `tester`", followed by `mode: verify`, the SPEC test cases,
 the criteria `[{id, text}]`, the `commit` and `test_command` of each
 IMPLEMENTER RESULT, `work_id` and `txn_id`. It records each test execution
 with `record_run` (a RUN draft of the TXN) and returns TESTER RESULT:
 `run_ids`, `criteria_runs` (criterion → RUN) and `criteria_pending`. No RUN
-id → the phase failed; never invent one.
+id → the phase failed; never invent one. Even for a one-file change, an orchestrator in a client with subagents
+never runs this phase inline (see **Delegation**): doing so is a protocol
+violation, because the phase is proven only by the runs it records with
+`record_run`.
 
 ## PHASE 5 — Validation and closing
 
@@ -464,12 +468,16 @@ id → the phase failed; never invent one.
 
 Validator level: user override > policy `validator_level_by_type` (feature →
 professional, security → exhaustive) > `validator_level_default` (`auto`).
-Launch `validator` with the level, `kind: feature`, `work_id`, `spec_id`,
+Launch a subagent whose prompt starts with "Run the skill `validator`", followed by the level, `kind: feature`, `work_id`, `spec_id`,
 the criteria `[{id, text}]`, the tester's `run_ids`, `criteria_runs` and
 `criteria_pending`, the `commit` and `txn_id`. It returns VALIDATION RESULT:
 the verdict, **criteria_evidence** `{ "C1":"<RUN id>", … }` (the RUN it
 vouches for per criterion), `open` (criteria it could not check: decide
 `pending` or a waiver in 5b) and `runs_created` (add them to the run set).
+Even for a one-file change, an orchestrator in a client with subagents
+never runs this phase inline (see **Delegation**): doing so is a protocol
+violation, because the phase is proven only by the runs it records with
+`record_run`.
 While the last `record_run` answer still lists `criteria_pending`, or the
 validator lists `open`, loop tester and validator on those criteria, up to
 3 iterations per criterion.
@@ -498,7 +506,7 @@ work({ op:"finish", work_id, txn_id, criteria_evidence:{ <decisions and vouched 
   - `criteria[]` gives the state of each criterion (`covered`, `waived`,
     `pending`, `open`); an `open` one is a gap to repair.
   - `warnings` and `evidence_plan`: the task is already done, so never
-    repeat `finish`. For each item of `evidence_plan`, launch `tester` with
+    repeat `finish`. For each item of `evidence_plan`, launch a subagent whose prompt starts with "Run the skill `tester`", followed by
     its `check`, no `work_id` and `no_record` (the task is closed: it runs
     and reports the command and its result), then run
     `evidence_plan.record` and `evidence_plan.retry` exactly as the engine
@@ -536,7 +544,7 @@ work({ op:"confirm", spec_id, txn_id })
 
 ## PHASE 6 — KB coherence + TXN close
 
-Launch `updater` with the summary of changes, the task ids, `spec_id`, the
+Launch a subagent whose prompt starts with "Run the skill `updater`", followed by the summary of changes, the task ids, `spec_id`, the
 RUN id, the design DOC id, the implementers' `notes_for_updater`, the
 validator's evidence attachments, the **gate_warnings** so far, `txn_id` and the TXN start time. It records the relations of what changed (IF, CMP,
 REG), merges attachments and checks coherence.

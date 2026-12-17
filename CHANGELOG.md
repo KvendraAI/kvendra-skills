@@ -73,6 +73,16 @@ Kvendra KB with the same content plus traceability links.
   `delegation_unnamed` rejects a sentence that launches, starts or runs a
   subagent without "Run the skill `<name>`"; lint-skill-md requires v2 in
   the six carriers.
+- **Per-phase launch lines** (ISSUE-KVD-BDAA9F, F4 block E2, RUN-KVD-2DC981:
+  with v2 every launched subagent loaded its skill, but Haiku delegated 1.67
+  phases per run against 5.0 with 3.0.0, and once ran tester and validator
+  inline): the 17 per-phase launch lines of `bug` and `new-feature` now read
+  "Launch a subagent whose prompt starts with "Run the skill `X`", followed
+  by …", each with its own arguments; next to the tester and validator
+  phases and in the Delegation block, running them inline in a client with
+  subagents is a protocol violation even for a one-file change, because
+  they prove the phase with `record_run`. `delegation_unnamed` also rejects
+  the 3.0 form «Launch `planner` with …».
 - **`tests/agentskills/run.sh`**, with one fixture per rule: no `mcp__` and
   no `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`, no Claude Code call shape
   (`Skill(skill=`, `subagent_type=`, `Agent call`) outside a canonical block

@@ -10,8 +10,9 @@
 #   slash_hint            a SKILL.md writes `/<skill-name>` or `/kvendra-skills:<skill-name>` (a Claude Code slash
 #                         command for one of the package's skills) outside a canonical block; write "run the skill `<name>`". Skills listed in
 #                         client-specific.tsv (next to tiers.tsv: Claude Code-only or documented known limits) are exempt
-#   delegation_unnamed    a sentence outside canonical blocks launches, starts or runs a subagent without naming
-#                         "Run the skill `<name>`" (a role prompt instead of the skill: 4.0 block E regression)
+#   delegation_unnamed    a sentence outside canonical blocks launches, starts or runs a subagent, or launches a
+#                         skill by name ("Launch `planner` with ..."), without "Run the skill `<name>`" (a role
+#                         prompt, or the 3.0 phrasing Haiku took as optional: F4 blocks E and E2)
 #   no_front_matter       no front-matter between two `---` lines at the top
 #   key_not_allowed       a top-level key outside name, description, license, compatibility, metadata, allowed-tools
 #   name_shape            name is not ^[a-z0-9]+(-[a-z0-9]+)*$ or is longer than 64 characters
@@ -102,7 +103,7 @@ function flush(   n, i, s, parts) {
     n = split(p, parts, /[.;:] /)
     for (i = 1; i <= n; i++) {
       s = tolower(parts[i])
-      if (s ~ /(^|[^a-z_])(launch|start|run)s? [^.]*subagents?([^a-z_]|$)/ && index(parts[i], "Run the skill `") == 0) { print start ": " substr(parts[i], 1, 80) }
+      if ((s ~ /(^|[^a-z_])(launch|start|run)s? [^.]*subagents?([^a-z_]|$)/ || s ~ /(^|[^a-z_])(re-?)?launch(es|ed|ing)?[ \t]+`[a-z][a-z0-9:-]*`/) && index(parts[i], "Run the skill `") == 0) { print start ": " substr(parts[i], 1, 80) }
     }
   }
   p = ""
