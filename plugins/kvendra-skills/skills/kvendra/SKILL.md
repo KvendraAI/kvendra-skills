@@ -4,6 +4,8 @@ description: Senior technical consultant — explores ideas and problems with fu
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[question, idea, doubt or problem to explore]"
+  kvendra-tier: "optional"
+  kvendra-review: "merge-candidate"
 ---
 
 # Kvendra — Explore ideas with full Kvendra KB context

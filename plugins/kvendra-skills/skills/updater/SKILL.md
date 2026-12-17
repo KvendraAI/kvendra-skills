@@ -4,6 +4,7 @@ description: Kvendra KB guardian — keeps relations, evidence and coherence of 
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[change summary to record in the Kvendra KB]"
+  kvendra-tier: "core"
 ---
 
 # Updater — Maintain Kvendra KB coherence

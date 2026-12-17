@@ -4,6 +4,7 @@ description: Bug-testing pipeline orchestrator — coordinates 6 subagents with 
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[area or functionality to test]"
+  kvendra-tier: "core"
 ---
 
 # Bug Pipeline — Orchestrator

@@ -4,6 +4,7 @@ description: Regression suite runner — executes REG suites from the Kvendra KB
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[component or REG suite to run]"
+  kvendra-tier: "core"
 ---
 
 # Regression — Run regression suites from the Kvendra KB

@@ -4,6 +4,8 @@ description: ISSUE summary — shows the state of Kvendra KB work items (from th
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[optional filters: component, type, status, priority]"
+  kvendra-tier: "optional"
+  kvendra-review: "merge-candidate"
 ---
 
 # To-Do Summary — Kvendra KB ISSUE overview

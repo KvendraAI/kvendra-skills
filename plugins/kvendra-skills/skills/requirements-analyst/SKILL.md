@@ -4,6 +4,7 @@ description: Requirements analyst — evaluates a requirement against the Kvendr
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[requirement or need to evaluate]"
+  kvendra-tier: "optional"
 ---
 
 # Requirements Analyst — placement and criteria on the work cycle

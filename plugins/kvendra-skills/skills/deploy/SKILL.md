@@ -4,6 +4,7 @@ description: Deploy a Kvendra component (e.g. CMP-KVD-WEB, CMP-KVD-ENTERPRISE) b
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "{CMP-id or component-code}  e.g. /deploy CMP-KVD-WEB  or  /deploy enterprise"
+  kvendra-tier: "core"
 ---
 
 # Deploy v1 — Generic STD-driven deploy orchestrator

@@ -4,6 +4,7 @@ description: Incident manager — creates ISSUE type:incident with RCA and postm
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[incident description or 'postmortem' to close an existing one]"
+  kvendra-tier: "core"
 ---
 
 # Incident Manager — Kvendra incident lifecycle

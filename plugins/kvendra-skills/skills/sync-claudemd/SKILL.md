@@ -4,6 +4,7 @@ description: Materialises the broker policy at .kvendra-protected from STD-{PROJ
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[{PROJECT_ID} (optional, defaults to project_id from cwd CLAUDE.md)] [--dry-run] [--force] [--policy-only] [--enable-break-glass]"
+  kvendra-tier: "tooling"
 ---
 
 # Sync CLAUDE.md v1 — Regenerate from canonical template + materialise broker policy

@@ -4,6 +4,8 @@ description: K-notes — send feedback, a suggestion, an idea, a question, a bug
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[optional: list | the gist of your note]  empty = draft a new note; list = your notes and replies"
+  kvendra-tier: "core"
+  kvendra-review: "engine-S14"
 ---
 
 # K-notes — feedback channel to the Kvendra team

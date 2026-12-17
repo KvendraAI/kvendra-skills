@@ -5,6 +5,7 @@ compatibility: "Claude Code (reads the installed plugin under ~/.claude/plugins)
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[--history] [--skills]  empty = brief summary; --history = full release history; --skills = list available skills"
+  kvendra-tier: "tooling"
 ---
 
 # Version v1 — Show installed plugin state + release history

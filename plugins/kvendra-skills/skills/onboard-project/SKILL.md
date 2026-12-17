@@ -4,6 +4,7 @@ description: Onboard a new Kvendra project (or new component of an existing proj
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[project_id (uppercase 3-6 chars) or 'add-component {component-name}' for existing project]"
+  kvendra-tier: "tooling"
 ---
 
 # Onboard Project v2 — Bootstrap a Kvendra project end-to-end

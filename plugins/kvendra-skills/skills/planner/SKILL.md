@@ -4,6 +4,7 @@ description: Feature architect — designs technical specs by consulting REQ, IF
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[feature to design]"
+  kvendra-tier: "optional"
 ---
 
 # Planner — Technical design with Kvendra KB context

@@ -4,6 +4,8 @@ description: Task manager — opens, places, parks, closes and discards work ite
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[action: create|update|close|list] [arguments]"
+  kvendra-tier: "optional"
+  kvendra-review: "merge-candidate"
 ---
 
 # To-Do — Task management through the engine's work cycle

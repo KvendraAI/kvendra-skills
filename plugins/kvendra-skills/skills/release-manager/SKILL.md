@@ -5,6 +5,7 @@ metadata:
   kvendra-invocation: "user"
   kvendra-args: "[action: create|status|add|gate-check|close|publish|retire] [arguments] [--component CODE] [--road ROAD-id] [--auto]"
   kvendra-writes: "REL, IF, ISSUE, REQ, ROAD"
+  kvendra-tier: "core"
 ---
 
 # Release Manager — Kvendra release lifecycle

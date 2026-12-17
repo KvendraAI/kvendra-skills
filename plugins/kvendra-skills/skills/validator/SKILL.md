@@ -4,6 +4,7 @@ description: Change validator — verifies that changes work using three depth l
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[changes to validate + optional level: basic|professional|exhaustive]"
+  kvendra-tier: "core"
 ---
 
 # Validator — Verify implemented changes

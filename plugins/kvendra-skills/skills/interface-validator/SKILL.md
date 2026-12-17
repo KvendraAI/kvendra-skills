@@ -4,6 +4,7 @@ description: Interface validator — verifies field naming in code against IF an
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[component to validate or 'all' for all components]"
+  kvendra-tier: "optional"
 ---
 
 # Interface Validator — Verify naming against the Kvendra KB

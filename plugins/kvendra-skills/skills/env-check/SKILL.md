@@ -4,6 +4,7 @@ description: Verify the environment is correctly configured — MCPs (kvendra-cl
 compatibility: "Claude Code (reads ~/.claude, claude mcp and /plugin). Other clients: check the Kvendra server and the broker by hand."
 metadata:
   kvendra-invocation: "user"
+  kvendra-tier: "tooling"
 ---
 
 # Env Check — Verify and repair the Kvendra environment

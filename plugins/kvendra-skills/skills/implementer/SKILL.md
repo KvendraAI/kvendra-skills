@@ -4,6 +4,7 @@ description: Senior developer — applies code changes consulting IF, GLO and ST
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[spec or analysis to implement]"
+  kvendra-tier: "optional"
 ---
 
 # Implementer — Apply changes with Kvendra KB context

@@ -4,6 +4,7 @@ description: Functional expert — analyzes the test target and produces a detai
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[test target]"
+  kvendra-tier: "optional"
 ---
 
 # Functional Expert — Test plan with Kvendra KB context

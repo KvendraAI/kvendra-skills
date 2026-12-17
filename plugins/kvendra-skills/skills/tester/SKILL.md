@@ -4,6 +4,7 @@ description: Tester — runs tests and records each execution as a RUN entry in 
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[test plan, objective, or REQ/ISSUE to test]"
+  kvendra-tier: "core"
 ---
 
 # Tester — Run tests and record each run as a RUN

@@ -4,6 +4,8 @@ description: Documentation indexer — reads .md files under a project's docs/ d
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[optional path under docs/ to limit the scope, e.g. docs/architecture-c4/]"
+  kvendra-tier: "core"
+  kvendra-review: "engine-S13"
 ---
 
 # Doc Indexer — Index project documentation into the Kvendra KB

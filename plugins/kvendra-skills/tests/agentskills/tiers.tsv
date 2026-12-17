@@ -1,0 +1,30 @@
+# kvendra-tier of every skill, from the C7 table (RUN-KVD-BDF274, ADR-KVD-0D64B0). One row per skill:
+# skill<TAB>tier<TAB>review   tier: core | optional | tooling; review: a metadata.kvendra-review value, or - for none.
+# core = needed, or kept on the C data; optional = passes with Sonnet, fails only with Haiku; tooling = environment and lifecycle, outside the ablation.
+analyzer	core	-
+bug	core	-
+changelog	optional	merge-candidate
+deploy	core	-
+doc-indexer	core	engine-S13
+env-check	tooling	-
+functional-expert	optional	-
+implementer	optional	-
+incident-manager	core	-
+interface-validator	optional	-
+k-notes	core	engine-S14
+kvendra	optional	merge-candidate
+manual-writer	core	engine-S13
+new-feature	optional	-
+onboard-project	tooling	-
+planner	optional	-
+regression	core	-
+release-manager	core	-
+requirements-analyst	optional	-
+sync-claudemd	tooling	-
+tester	core	-
+to-do	optional	merge-candidate
+to-do-summary	optional	merge-candidate
+updater	core	-
+user-help	tooling	-
+validator	core	-
+version	tooling	-

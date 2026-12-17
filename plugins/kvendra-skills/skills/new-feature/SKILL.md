@@ -4,6 +4,7 @@ description: Feature pipeline orchestrator on the Kvendra work cycle — coordin
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[feature description]"
+  kvendra-tier: "optional"
 ---
 
 # New Feature Pipeline — Orchestrator on the work cycle

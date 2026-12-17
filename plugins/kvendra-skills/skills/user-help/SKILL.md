@@ -4,6 +4,7 @@ description: Help assistant — explains the kvendra-skills system, workflows an
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[optional topic: skills, to-do, pipelines, kb, projects, all]"
+  kvendra-tier: "tooling"
 ---
 
 # User Help — kvendra-skills system guide

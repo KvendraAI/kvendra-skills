@@ -4,6 +4,8 @@ description: Manual writer — generates a configurable documentation "book" (ge
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[topic] [--genre=overview|user-manual|c4|...] [--depth=overview|standard|comprehensive] [--scope=project|CMP-...] | book {PROJ} {COMP} [--from={repo-docs-dir}] [--no-pause] | publication {PROJ} {COMP...} [--include={ENTITY_ID,...}] [--manual={DOC_ID}]"
+  kvendra-tier: "core"
+  kvendra-review: "engine-S13"
 ---
 
 # Manual Writer — Write project documentation as Markdown

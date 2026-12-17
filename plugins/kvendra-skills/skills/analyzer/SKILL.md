@@ -4,6 +4,7 @@ description: Technical analyst — takes a bug report and produces a root-cause 
 metadata:
   kvendra-invocation: "subagent"
   kvendra-args: "[bug report or bug to analyze]"
+  kvendra-tier: "core"
 ---
 
 # Analyzer — Root-cause analysis with Kvendra KB context

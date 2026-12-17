@@ -4,6 +4,8 @@ description: Change query tool — shows what changed, who, when and why, readin
 metadata:
   kvendra-invocation: "user"
   kvendra-args: "[filters: project, component, date, release, author, entity]"
+  kvendra-tier: "optional"
+  kvendra-review: "merge-candidate"
 ---
 
 # Changelog — Cross-entity change query
