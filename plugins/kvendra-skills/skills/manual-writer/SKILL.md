@@ -659,7 +659,7 @@ publication carries:
 - **One card** — the cover page, in **English**, with seven mandatory
   sections. This mode drafts it.
 - **One book per selected component** — written by KB book mode
-  (`/manual-writer book {PROJ} {COMP}`). This mode only checks that each
+  (this skill with `book {PROJ} {COMP}`). This mode only checks that each
   component has one.
 
 You draft the card from the KB, limited to the components the user selected,
@@ -705,7 +705,7 @@ components to publish and stop until they answer — never assume "all".
    **ambiguous** (two or more slugs). The engine refuses to publish a
    component with a missing, ambiguous, non-English or incomplete book. This
    mode does not write books: for each missing or ambiguous one, tell the user
-   the command to run, `/manual-writer book {PROJ} {COMP}`.
+   what to run: this skill with `book {PROJ} {COMP}`.
 
 ### P2 — Read ONLY the selected scope
 
@@ -855,7 +855,7 @@ Present, before writing anything to the KB:
 1. The selection (components, `--include` ids) and the number of entities read
    per component.
 2. The book status per component (slug, chapters — or missing / ambiguous,
-   with the `/manual-writer book` command to run).
+   with what to run: this skill with `book {PROJ} {COMP}`).
 3. The full draft of the card.
 4. The suggestions list and the linked files (count, total size, kinds).
 5. The open questions: every `TODO:` line, each with the exact datum it needs
@@ -959,8 +959,8 @@ After writing, search the card for `TODO:`.
   inventing a value or by deleting the section: only real data from the user
   (or from the scoped KB) clears it.
 - **Books**: the publication is not ready while a selected component has a
-  missing or ambiguous book (P1.4). List the `/manual-writer book {PROJ} {COMP}`
-  commands to run.
+  missing or ambiguous book (P1.4). List the runs of this skill with
+  `book {PROJ} {COMP}` that are needed.
 - If the user stops before answering, end with status `NOT READY` and the list
   of pending items; a later run of the same command resumes from the stored
   card.
@@ -987,7 +987,7 @@ After writing, search the card for `TODO:`.
 
 ### MISSING DATA (only when NOT READY)
 - {section heading}: {exact datum needed}
-- Book of {COMP}: run /manual-writer book {PROJ} {COMP}
+- Book of {COMP}: run the skill manual-writer with book {PROJ} {COMP}
 - ...
 
 ### NEXT STEP (only when READY)
@@ -1076,7 +1076,7 @@ Build:
 - DOC-...: <relative file path> — candidate for cross-link
 ```
 
-If the project has no DOC entries yet, suggest running `/doc-indexer` to
+If the project has no DOC entries yet, suggest running the skill `doc-indexer` to
 catalogue existing `docs/` content before continuing.
 
 ## Step 3 — Resolve genre, depth and scope
@@ -1504,7 +1504,7 @@ docs/<book-slug>/
 - **Versioning**. Include the last-updated date at the end of the README.
 - **Consistency above all**. If writing something new contradicts existing
   documentation, STOP and ask the user. Never publish inconsistent content.
-- **Suggest `/doc-indexer`** if the KB is empty of DOC entries for the
+- **Suggest the skill `doc-indexer`** if the KB is empty of DOC entries for the
   project — without prior context, the consistency brief is empty.
 - **KB book mode writes one English book per component.** Chapters are DOCs
   of the component (`component_id`) with `metadata.book` (one slug per
@@ -1532,4 +1532,4 @@ docs/<book-slug>/
   a book, and never publishes. The seven English headings are mandatory; the
   server validates them and scans the card. A card with any `TODO:` left, or a
   selection with a missing book, is NOT ready: ask for the missing data, or
-  point to `/manual-writer book`, until nothing remains.
+  point to this skill with `book {PROJ} {COMP}`, until nothing remains.

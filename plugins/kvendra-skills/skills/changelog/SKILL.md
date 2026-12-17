@@ -123,11 +123,11 @@ Parse the arguments:
 - **Author**: name or `skill:<name>`.
 - **Entity**: type (IF, CMP, TEST, ...) or specific ID.
 
-Examples:
-- `/changelog KVD WEB last 7 days`
-- `/changelog REL-KVD-SKILLS-0.5.0`
-- `/changelog IF last 30 days`
-- `/changelog` (recent general summary)
+Examples (arguments of this skill):
+- `KVD WEB last 7 days`
+- `REL-KVD-SKILLS-0.5.0`
+- `IF last 30 days`
+- no arguments (recent general summary)
 
 ## Step 2 — Collect data
 

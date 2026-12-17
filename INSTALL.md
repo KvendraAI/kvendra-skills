@@ -148,7 +148,15 @@ is no build step: copy the folders you want, or point your client at them.
   Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
   text follows it in the prompt anyway, so the skill still gets it); `k-notes`
   mentions `/mcp` and the plugin's install paths; `sync-claudemd` mentions
-  `/plugin marketplace update` in its help text.
+  `/plugin marketplace update` in its help text; `user-help` lists the skills
+  as slash commands and mentions `/mcp` and «restart Claude Code» (help text
+  only). `tests/agentskills/client-specific.tsv` lists these skills.
+- **Free tier: Claude Code only.** Without `boot_file` (free tier),
+  `onboard-project` (path A) and `sync-claudemd` (Steps 1-5) write `CLAUDE.md`
+  from the plugin's `CLAUDE.md.template`, so they work only in Claude Code. On
+  another client use Pro and above: `boot_file` writes that client's boot file
+  (`AGENTS.md` for Codex and Antigravity, `GEMINI.md`, or `CLAUDE.md`), and
+  `onboard-project` picks the client from the one it runs in (or asks).
 
 ## Upgrading to 3.0.0
 

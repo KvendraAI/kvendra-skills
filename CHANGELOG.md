@@ -65,7 +65,9 @@ Kvendra KB with the same content plus traceability links.
   that names Claude Code as one option, the agentskills.io front-matter
   rules, tiers equal to `tests/agentskills/tiers.tsv`, no hooks or
   scripts in kvendra-skills but `scripts/client-header.sh`, and no
-  `tests/hook/` in kvendra-skills (the hook suites are in kvendra-guard).
+  `tests/hook/` in kvendra-skills (the hook suites are in kvendra-guard),
+  and no `/<skill-name>` slash hint outside a canonical block, except in the
+  skills listed in `tests/agentskills/client-specific.tsv`.
 - INSTALL.md: «Upgrading to 4.0.0» and «Codex and Antigravity» (which
   folders to copy per tier; paths from the clients' documentation, not
   verified locally; the optional `X-Kvendra-Client` header).
@@ -89,11 +91,23 @@ Kvendra KB with the same content plus traceability links.
   skills name each other as "the skill `<name>`", without the
   `kvendra-skills:` namespace or a slash command, and `kvendra` no longer
   names Claude Code's tools.
+- `onboard-project` (Pro and above) asks `boot_file` for the client it runs
+  in (`claude`, `agents` or `gemini`; it asks the user when it cannot tell)
+  and writes the `filename` the engine answers: `CLAUDE.md`, `AGENTS.md` or
+  `GEMINI.md`. `sync-claudemd` names the boot file the same way.
 - **Known limits outside Claude Code.** A few lines stay Claude
   Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
   text follows it in the prompt anyway, so the skill still gets it); `k-notes`
   mentions `/mcp` and the plugin's install paths; `sync-claudemd` mentions
-  `/plugin marketplace update` in its help text.
+  `/plugin marketplace update` in its help text; `user-help` lists the skills
+  as slash commands and mentions `/mcp` and «restart Claude Code» (help text
+  only). `tests/agentskills/client-specific.tsv` lists these skills.
+- **Free tier: Claude Code only.** Without `boot_file` (free tier),
+  `onboard-project` (path A) and `sync-claudemd` (Steps 1-5) write `CLAUDE.md`
+  from the plugin's `CLAUDE.md.template`, so they work only in Claude Code. On
+  another client use Pro and above: `boot_file` writes that client's boot file
+  (`AGENTS.md` for Codex and Antigravity, `GEMINI.md`, or `CLAUDE.md`), and
+  `onboard-project` picks the client from the one it runs in (or asks).
 
 ### Unchanged
 - **`X-Kvendra-Client`.** `.mcp.json` keeps `headersHelper` and

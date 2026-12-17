@@ -468,7 +468,7 @@ vouches for per criterion), `open` (criteria it could not check: decide
 While the last `record_run` answer still lists `criteria_pending`, or the
 validator lists `open`, loop tester and validator on those criteria, up to
 3 iterations per criterion.
-(IMPORTANT: validator does NOT suggest /updater.)
+(IMPORTANT: validator does NOT suggest the skill `updater`.)
 
 ### 5b — Finish
 

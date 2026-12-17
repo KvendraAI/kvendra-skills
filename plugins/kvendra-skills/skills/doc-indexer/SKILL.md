@@ -189,7 +189,7 @@ segment or from a book slug:
     entity_query({ entity_type: "CMP", project_id: "<PROJ>" })
 
 - If `entity_get` on the PRJ returns `not_found`: STOP and report that the
-  project is not onboarded (run `/onboard-project` first). Do NOT index docs
+  project is not onboarded (run the skill `onboard-project` first). Do NOT index docs
   that have nowhere to attach.
 - Map a file to a component ONLY when the mapping is unambiguous:
   1. the book `README.md` front-matter declares `scope: CMP-<PROJ>-<COMP>` and

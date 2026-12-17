@@ -3,7 +3,7 @@ name: deploy
 description: Deploy a Kvendra component (e.g. CMP-KVD-WEB, CMP-KVD-ENTERPRISE) by executing the canonical deploy playbook from the KB. Generic, model-agnostic, STD-driven — no tech specifics in this skill.
 metadata:
   kvendra-invocation: "user"
-  kvendra-args: "{CMP-id or component-code}  e.g. /deploy CMP-KVD-WEB  or  /deploy enterprise"
+  kvendra-args: "{CMP-id or component-code}  e.g. CMP-KVD-WEB  or  enterprise"
   kvendra-tier: "core"
 ---
 
@@ -243,7 +243,7 @@ entity_query({
 - **1 result**: continue with that playbook.
 - **0 results**: **FAIL-SAFE per `ADR-KVD-SKILLS-BB0E8A`**. Do NOT improvise the deploy steps from memory. Tell the user:
 
-  > *"No `STD-<PROJECT>-<COMP>-DEPLOY-PROCESS` exists in the KB for `CMP-<PROJECT>-<COMP>`. I cannot deploy without an explicit playbook. Define it with `/requirements-analyst` or create the STD entity manually, then re-run me."*
+  > *"No `STD-<PROJECT>-<COMP>-DEPLOY-PROCESS` exists in the KB for `CMP-<PROJECT>-<COMP>`. I cannot deploy without an explicit playbook. Define it with the skill `requirements-analyst` or create the STD entity manually, then re-run me."*
 
 - **>1 results** (duplicates): pick `[0]` (most recent), surface a WARNING that duplicates exist + recommend archiving the older ones.
 
