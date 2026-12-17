@@ -111,7 +111,8 @@ its reach in every mode.
 
 ### CONTEXT_PACK (only when the resolved policy has context_pack: true)
 
-Build one CONTEXT_PACK and prepend it to EVERY subagent launch. The pack
+Build one CONTEXT_PACK and add it to EVERY subagent launch, right after
+the first line "Run the skill `<name>`" of the prompt. The pack
 is a fenced block containing: `loaded_at` (ISO8601) + `txn_id` + digests
 of PRJ / CMP (including `workspace_subdir`) / IF field tables verbatim /
 GLO canonical terms verbatim / the resolved STD values, plus a `Sources:`
@@ -286,10 +287,10 @@ pointing to the required broker primitive.
 
 ## Delegation protocol
 
-For each phase, run its skill as a subagent (see **Delegation** below),
-followed by its arguments: the phase input, `project_id`, `component_id` (the bare code, never the CMP id), `txn_id`, `content_locale`,
-the `work_id` of the bug and the ids the phase needs. Prepend the
-CONTEXT_PACK when enabled (Step 0.5). Capture the subagent's machine-output
+For each phase, launch a subagent whose prompt starts with
+"Run the skill `<name>`" (see **Delegation** below), followed by its arguments: the phase input, `project_id`, `component_id` (the bare code, never the CMP id), `txn_id`, `content_locale`,
+the `work_id` of the bug and the ids the phase needs. The skill carries the rules of the phase: never replace it with a prompt that describes the phase in your own words.
+Add the CONTEXT_PACK when enabled (Step 0.5) right after that first line. Capture the subagent's machine-output
 block: subagents return ids, not prose; a phase that does not return the id
 it owes has failed. Keep a **run set**: every id this run writes (`work_id`s,
 RUN and DOC ids), and a **GATE_WARNINGS** list: every entry of `warnings[]`
@@ -297,12 +298,12 @@ and every `advice_skipped` that `finish` and `txn_activate` answer in this
 run, with its entity id and `next_step`. The gate summary and the updater
 use both. Report progress to the user after each phase.
 
-<!-- kvendra:delegation v1 -->
+<!-- kvendra:delegation v2 -->
 ## Delegation (canonical block — edit it in every carrier or in none)
 
 This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
 - **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
-- **As a subagent** (only where this skill says so): run the skill `<name>` with your client's subagent mechanism, followed by its arguments. In Claude Code: launch one Agent whose prompt asks it to run the skill `kvendra-skills:<name>` with the Skill tool, followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
 - **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
 <!-- /kvendra:delegation -->
 
@@ -354,8 +355,8 @@ Keep **FIXES** = one row per bug: `work_id`, `expected`, `check`, and
 
 ## PHASE 3 — Analysis (parallel)
 
-Start ALL analyzers in parallel, one subagent per bug (N bugs = N
-subagents; see **Delegation**). Sequential launches are a protocol violation
+Start ALL analyzers in parallel, one subagent per bug whose prompt starts
+with "Run the skill `analyzer`" (N bugs = N subagents; see **Delegation**). Sequential launches are a protocol violation
 in a client with subagents; a client without them runs each analysis inline,
 one after another. Exception:
 `parallelize.analyzer_per_bug: false` in the policy forces serial runs.

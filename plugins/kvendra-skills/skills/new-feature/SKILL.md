@@ -98,7 +98,8 @@ reason.
 
 ### CONTEXT_PACK (only when the resolved policy has context_pack: true)
 
-Build one CONTEXT_PACK and prepend it to EVERY subagent launch: a fenced
+Build one CONTEXT_PACK and add it to EVERY subagent launch, right after
+the first line "Run the skill `<name>`" of the prompt: a fenced
 block with `loaded_at` (ISO8601) + `txn_id` + `work_id` + `spec_id` (once
 known) + digests of PRJ / CMP (including `workspace_subdir`) / IF field
 tables verbatim / GLO canonical terms verbatim / the resolved STD values,
@@ -283,16 +284,18 @@ Gate summary and the Cancel path use them.
 
 Subagents: the skills `requirements-analyst`, `planner`, `implementer`,
 `deploy` (STD-driven), `tester`, `validator` and `updater`.
-For each PHASE, run its skill as a subagent (see **Delegation** below),
-followed by its arguments: the context and the ids above. Capture its output (the machine-output block when
+For each PHASE, launch a subagent whose prompt starts with
+"Run the skill `<name>`" (see **Delegation** below), followed by its arguments: the context
+and the ids above. The skill carries the rules of the phase: never replace it with a prompt
+that describes the phase in your own words. Capture its output (the machine-output block when
 the skill has one) and report progress. On failure: **Cancel path**.
 
-<!-- kvendra:delegation v1 -->
+<!-- kvendra:delegation v2 -->
 ## Delegation (canonical block — edit it in every carrier or in none)
 
 This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
 - **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
-- **As a subagent** (only where this skill says so): run the skill `<name>` with your client's subagent mechanism, followed by its arguments. In Claude Code: launch one Agent whose prompt asks it to run the skill `kvendra-skills:<name>` with the Skill tool, followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change, and never run their phases yourself. In every mode `tester` and `validator` record each run with `record_run`: a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
 - **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
 <!-- /kvendra:delegation -->
 
@@ -434,7 +437,9 @@ environment, result) as **DEPLOY_RESULT**. On failure: **Cancel path**.
 **Parallel mode**: when the resolved policy has
 `parallelize.frontend_with_deploy: true` AND the SPEC declares
 `frontend_deploy_independent: yes`, launch `deploy` and the frontend
-`implementer` (PHASE 4a) in parallel, as two subagents (see **Delegation**);
+`implementer` (PHASE 4a) in parallel, as two subagents whose prompts start
+with "Run the skill `deploy`" and "Run the skill `implementer`" (see
+**Delegation**);
 otherwise, or in a client without subagents, serial. On deploy failure in parallel mode: **Cancel path** (the frontend
 output stays local; no KB draft survives).
 

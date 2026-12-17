@@ -10,6 +10,8 @@
 #   slash_hint            a SKILL.md writes `/<skill-name>` or `/kvendra-skills:<skill-name>` (a Claude Code slash
 #                         command for one of the package's skills) outside a canonical block; write "run the skill `<name>`". Skills listed in
 #                         client-specific.tsv (next to tiers.tsv: Claude Code-only or documented known limits) are exempt
+#   delegation_unnamed    a sentence outside canonical blocks launches, starts or runs a subagent without naming
+#                         "Run the skill `<name>`" (a role prompt instead of the skill: 4.0 block E regression)
 #   no_front_matter       no front-matter between two `---` lines at the top
 #   key_not_allowed       a top-level key outside name, description, license, compatibility, metadata, allowed-tools
 #   name_shape            name is not ^[a-z0-9]+(-[a-z0-9]+)*$ or is longer than 64 characters
@@ -93,6 +95,27 @@ $0 ~ /^<!-- kvendra:[a-z0-9-]+ v[0-9]+ -->$/ { inb = 1; next }
 $0 ~ /^<!-- \/kvendra:[a-z0-9-]+ -->$/ { inb = 0; next }
 !inb && ($0 ~ re || $0 ~ ns) { print FNR }'
 
+# Sentences that delegate to a subagent without "Run the skill `<name>`" (ISSUE-KVD-FEE133).
+DELEG_AWK='
+function flush(   n, i, s, parts) {
+  if (p != "") {
+    n = split(p, parts, /[.;:] /)
+    for (i = 1; i <= n; i++) {
+      s = tolower(parts[i])
+      if (s ~ /(^|[^a-z_])(launch|start|run)s? [^.]*subagents?([^a-z_]|$)/ && index(parts[i], "Run the skill `") == 0) { print start ": " substr(parts[i], 1, 80) }
+    }
+  }
+  p = ""
+}
+/^<!-- kvendra:[a-z0-9-]+ v[0-9]+ -->$/ { flush(); inb = 1; next }
+/^<!-- \/kvendra:[a-z0-9-]+ -->$/ { inb = 0; next }
+inb { next }
+/^[ \t]*$/ || /^#/ || /^[ \t]*[-*|] / || /^[ \t]*[0-9]+\. / { flush() }
+/^[ \t]*$/ { next }
+{ if (p == "") start = FNR; p = p " " $0 }
+END { flush() }
+'
+
 # check_tree <package root> <tiers.tsv>: prints one code per violation (with the file) on stdout.
 check_tree() {
   local root="$1" tiers="$2" f dir out got want names exempt
@@ -104,6 +127,7 @@ check_tree() {
     grep -q 'mcp__' "$f" && echo "prefix_bound $dir"
     grep -q 'CLAUDE_PLUGIN_ROOT' "$f" && echo "plugin_root_var $dir"
     [ -n "$(awk "$CALL_AWK" "$f" "$f")" ] && echo "client_call $dir"
+    [ -n "$(awk "$DELEG_AWK" "$f")" ] && echo "delegation_unnamed $dir"
     if ! { [ -f "$exempt" ] && awk -F '\t' -v s="$dir" '!/^#/ && $1 == s { found = 1 } END { exit !found }' "$exempt"; }; then
       [ -n "$(awk -v names="$names" "$SLASH_AWK" "$f")" ] && echo "slash_hint $dir"
     fi

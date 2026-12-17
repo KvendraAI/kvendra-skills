@@ -45,7 +45,7 @@ Kvendra KB with the same content plus traceability links.
   open: `merge-candidate` (changelog, kvendra, to-do, to-do-summary),
   `engine-S13` (manual-writer, doc-indexer), `engine-S14` (incident-manager,
   k-notes). All tiers ship in the same package; no skill is retired.
-- **`kvendra:delegation v1`**, a canonical block in every skill that runs
+- **`kvendra:delegation v2`**, a canonical block in every skill that runs
   another skill (`bug`, `new-feature`, `deploy`, `kvendra`,
   `release-manager`, `manual-writer`). In this session (the default, and
   always for an orchestrator): the client's skill mechanism, in Claude Code
@@ -59,6 +59,20 @@ Kvendra KB with the same content plus traceability links.
   "run the skill `<name>` with `<arguments>`" and point to the block; the
   "Agent call" wording in `bug` and `new-feature` now says "subagents (see
   Delegation)".
+- **Delegation v2** (ISSUE-KVD-FEE133, from block E of F4, RUN-KVD-57E0B6):
+  with the first 4.0 wording («run its skill as a subagent», the concrete
+  call only in an «In Claude Code» clause) Haiku loaded no sub-skill in 3 of
+  3 runs (3.0: 4 of 5); it ran the phases inline or wrote its own role
+  prompts, so planner, requirements-analyst and updater never ran. Now a
+  subagent's prompt starts with "Run the skill `<name>`" (the name the
+  client lists), the subagent loads the skill with its own skill mechanism,
+  and the orchestrator never writes the phase's instructions itself; the
+  phase lines of `bug` and `new-feature` (and the analyzer, deploy and
+  frontend implementer launches) say so, and the CONTEXT_PACK goes right
+  after that first line. `tests/agentskills/run.sh` rule
+  `delegation_unnamed` rejects a sentence that launches, starts or runs a
+  subagent without "Run the skill `<name>`"; lint-skill-md requires v2 in
+  the six carriers.
 - **`tests/agentskills/run.sh`**, with one fixture per rule: no `mcp__` and
   no `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`, no Claude Code call shape
   (`Skill(skill=`, `subagent_type=`, `Agent call`) outside a canonical block

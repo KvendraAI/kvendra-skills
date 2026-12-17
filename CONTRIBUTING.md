@@ -294,7 +294,7 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    in `kvendra`, `requirements-analyst`, `planner`, `analyzer` and
    `implementer`; it sits right after `## Kvendra rules (summary)`. The
    `kvendra:evidence-attachments v1` block is required in `tester`,
-   `validator` and `regression`. The `kvendra:delegation v1` block
+   `validator` and `regression`. The `kvendra:delegation v2` block
    («Delegation»: how a skill runs another skill, in this session or as a
    subagent, in any client) is required in every skill that runs another
    skill: `bug`, `new-feature`, `deploy`, `kvendra`, `release-manager` and
@@ -326,7 +326,9 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    `plugins/kvendra-skills/tests/agentskills/run.sh`: no `mcp__` and no
    `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; no `Skill(skill=`,
    `subagent_type=` or `Agent call` outside a canonical block that names
-   Claude Code as one option; no `/<skill-name>` or
+   Claude Code as one option; no sentence that launches, starts or runs a
+   subagent without "Run the skill `<name>`" (`delegation_unnamed`); no
+   `/<skill-name>` or
    `/kvendra-skills:<skill-name>` slash hint outside a canonical block, except in the skills of
    `tests/agentskills/client-specific.tsv`; the front-matter keys, name,
    description, compatibility and metadata rules of the table above;

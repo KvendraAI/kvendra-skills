@@ -139,7 +139,7 @@ is no build step: copy the folders you want, or point your client at them.
 - **Subagents.** The orchestrators (`bug`, `new-feature`) run their phases as
   subagents with the client's own mechanism; without subagents, the agent
   follows each phase's `SKILL.md` inline. A skill that runs another skill
-  names it as "the skill `<name>`" (see the `kvendra:delegation v1` block).
+  names it as "the skill `<name>`" (see the `kvendra:delegation v2` block).
 - **Boot file.** The skills read `project_id` from the Kvendra boot file:
   `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, whichever the client reads.
 - **kvendra-guard does not apply.** It is a set of Claude Code hooks. In Codex
