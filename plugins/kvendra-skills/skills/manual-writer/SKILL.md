@@ -387,8 +387,9 @@ Each chapter is a `DOC` entity with:
    stop and list the valid components from
    `entity_query({ entity_type: "CMP", project_id: "{PROJ}" })`.
 3. Read `CMP.metadata.workspace_subdir` — the component repository, relative
-   to the workspace root (the directory that holds the project `CLAUDE.md`;
-   see `help({topic:"workspace-layout"})`).
+   to the workspace root (the directory that holds the project's Kvendra boot
+   file: `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`; see
+   `help({topic:"workspace-layout"})`).
    - **Present and checked out locally** → the book is derived from the code
      AND the KB. Record the repo (the `workspace_subdir` value) and its current
      commit (`git rev-parse HEAD`, a read-only inspection).

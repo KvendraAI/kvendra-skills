@@ -66,8 +66,9 @@ Kvendra KB with the same content plus traceability links.
   rules, tiers equal to `tests/agentskills/tiers.tsv`, no hooks or
   scripts in kvendra-skills but `scripts/client-header.sh`, and no
   `tests/hook/` in kvendra-skills (the hook suites are in kvendra-guard),
-  and no `/<skill-name>` slash hint outside a canonical block, except in the
-  skills listed in `tests/agentskills/client-specific.tsv`.
+  and no `/<skill-name>` or `/kvendra-skills:<skill-name>` slash hint outside
+  a canonical block, except in the skills listed in
+  `tests/agentskills/client-specific.tsv`.
 - INSTALL.md: «Upgrading to 4.0.0» and «Codex and Antigravity» (which
   folders to copy per tier; paths from the clients' documentation, not
   verified locally; the optional `X-Kvendra-Client` header).
@@ -94,7 +95,12 @@ Kvendra KB with the same content plus traceability links.
 - `onboard-project` (Pro and above) asks `boot_file` for the client it runs
   in (`claude`, `agents` or `gemini`; it asks the user when it cannot tell)
   and writes the `filename` the engine answers: `CLAUDE.md`, `AGENTS.md` or
-  `GEMINI.md`. `sync-claudemd` names the boot file the same way.
+  `GEMINI.md`. In an existing file it replaces only the lines from
+  `KVENDRA:BEGIN` to `KVENDRA:END` (or adds the block on
+  `BOOT_BLOCK_MISSING`) and keeps every other line byte for byte, as
+  `help({topic:"boot"})` (template 2.1) says. `sync-claudemd` names the boot
+  file the same way and reads the tier from the engine (`whoami` or the
+  PRJ).
 - **Known limits outside Claude Code.** A few lines stay Claude
   Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
   text follows it in the prompt anyway, so the skill still gets it); `k-notes`

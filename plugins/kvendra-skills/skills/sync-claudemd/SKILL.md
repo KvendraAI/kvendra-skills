@@ -64,7 +64,9 @@ Look for a `boot_file` tool on the Kvendra server (load its deferred tools first
 
 Identify `project_id` from `$ARGUMENTS` or from the Kvendra boot file of the current workspace (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`; Project section, `project_id:` line).
 
-If the MCP for the project's tier (read from current CLAUDE.md `tier:` line) does not respond, or the canonical template cannot be fetched, STOP and notify the user with the canonical message. NO Bash fallback to write the CLAUDE.md from memory.
+Read the tier from the engine: `whoami` (its `tier`) or the PRJ (`entity_get` of `PRJ-<PROJECT_ID>`). The `tier:` line of the Kvendra boot file is only a fallback when the engine does not give it. If the Kvendra server does not respond, STOP and notify the user with the canonical message.
+
+Then pick the path (see **Which path** above). On Pro and above (`boot_file` listed) go straight to the policy-only path: Step 6 only. On the free tier, if the canonical template cannot be fetched (Step 1), STOP and notify the user with the canonical message. NO Bash fallback to write the CLAUDE.md from memory.
 
 ## Kvendra rules
 

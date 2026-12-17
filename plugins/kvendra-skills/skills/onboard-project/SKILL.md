@@ -667,19 +667,39 @@ existing boot file is preserved (if `boot_check` reports it stale, its
    `PRJ.metadata.boot_notes` with a guarded update (`entity_get` the PRJ,
    then `entity_update` with `expected_version`), and `boot_file` is called
    again.
-3. If `<cwd>/<filename>` already exists, never replace it silently: call
-   `boot_check` with it (`kind: "boot"`, `client: "<client>"`). Lines inside the `KVENDRA:MANUAL`
-   and `KVENDRA:PROJECT` markers are template text; any other non-empty line
-   that is not in `content` is a project fact kept only on this machine.
-   Show each one with its `next_step` and ask the user to move it to the KB
-   (a note, a decision or a project STD, with its pointer in `boot_notes`)
-   or drop it; never drop one without asking. Then show the diff and ask
-   before writing. Keep a copy as `<filename>.bak` unless git holds it with
-   no local changes.
-4. Write `content` to `<cwd>/<filename>` exactly as served. Do not render or
-   translate any line: the engine owns the template. Private-value
-   references stay unresolved (the served file carries the
-   `kvendra:private-refs` line when it has one).
+3. If `<cwd>/<filename>` does not exist, write `content` to it exactly as
+   served: a new file is exactly `content`.
+4. If it exists, never write the whole file over it: change only its KVENDRA
+   block. Call `boot_check` with it (`kind: "boot"`, `client: "<client>"`)
+   and follow `help({topic:"boot"})` (template 2.1):
+   - The block is the lines from `<!-- KVENDRA:BEGIN -->` to
+     `<!-- KVENDRA:END -->` (markers inside a code block do not count).
+     Every line outside it is the user's: it is never compared, moved or
+     deleted. Keep every one of those lines byte for byte, and never ask the
+     user to move or drop them.
+   - `BOOT_FILE_STALE`: replace only the lines of its `block_lines`
+     (`from`-`to`) with `content`. A 2.0 or 1.x file has no block markers:
+     `block_lines` names its generated region (`migrate_to`); replace only
+     that region and keep every other line. Never replace a block silently:
+     first move each line of `lines_not_in_kb` (lines inside the block that
+     are not in the KB) to the KB and its pointer to `boot_notes`, or below
+     the block, and ask the user before dropping any of them. With
+     `project_id_local` (the block names another project): ask the user
+     which project this folder belongs to and replace nothing.
+   - `BOOT_BLOCK_MISSING` (no Kvendra block): if the user agrees, add
+     `content` as one block and keep every other line.
+   - `BOOT_BLOCK_INVALID`: with reason `markers`, nothing was compared and
+     the whole file is the user's: show the marker lines it lists and replace
+     nothing until the markers are fixed. With `duplicate_generated`, ask the
+     user before removing that copy.
+   - No `BOOT_FILE_STALE` and no block hint: the block is current; write
+     nothing.
+   Before writing, show the diff and ask the user. Keep a copy as
+   `<filename>.bak` unless git holds it with no local changes.
+5. Do not render or translate any line of `content`: the engine owns the
+   template. Private-value references stay unresolved (the served file
+   carries the `kvendra:private-refs` line when it has one). After writing,
+   `boot_check` reports no `BOOT_FILE_STALE`.
 
 ## Step 6.5 — Materialise `.kvendra-protected` (broker policy)
 
@@ -769,9 +789,10 @@ is NOT listed under "Entities created".)
 
 ### Boot file generated
 - Path: <cwd>/<filename> (boot_file path: `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, as `boot_file` names it; template path: `CLAUDE.md`)
-- Source: boot_file (template_version 2.0, sha256 <hash>, notes served <N>) | template (manual_version 1.1)
+- Source: boot_file (template_version <template_version from boot_file>, sha256 <hash>, notes served <N>) | template (manual_version 1.1)
+- boot_file path: new file | block replaced (lines <from>-<to>) | block added | unchanged; lines outside the block kept: <N>
 - Lines: <N> (target ≤40)
-- Sections: 3/3 (Manual marked, Project marked, Particulars present)
+- (template path only) Sections: 3/3 (Manual marked, Project marked, Particulars present)
 - tier: <tier>
 
 ### Verified against GLO

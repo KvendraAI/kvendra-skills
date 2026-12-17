@@ -7,8 +7,8 @@
 #   plugin_root_var       a SKILL.md contains CLAUDE_PLUGIN_ROOT
 #   client_call           a SKILL.md writes a Claude Code call (`Skill(skill=`, `subagent_type=`, `Agent call`) outside a
 #                         canonical `<!-- kvendra:... -->` block that names Claude Code as one option
-#   slash_hint            a SKILL.md writes `/<skill-name>` (a Claude Code slash command for one of the package's
-#                         skills) outside a canonical block; write "run the skill `<name>`". Skills listed in
+#   slash_hint            a SKILL.md writes `/<skill-name>` or `/kvendra-skills:<skill-name>` (a Claude Code slash
+#                         command for one of the package's skills) outside a canonical block; write "run the skill `<name>`". Skills listed in
 #                         client-specific.tsv (next to tiers.tsv: Claude Code-only or documented known limits) are exempt
 #   no_front_matter       no front-matter between two `---` lines at the top
 #   key_not_allowed       a top-level key outside name, description, license, compatibility, metadata, allowed-tools
@@ -83,12 +83,15 @@ END {
   printf "TIER\t%s\t%s\n", (tier == "" ? "-" : tier), (review == "" ? "-" : review)
 }'
 
-# Lines with `/<skill-name>` outside canonical blocks (-v names="a|b|c").
+# Lines with `/<skill-name>` or `/kvendra-skills:<skill-name>` outside canonical blocks (-v names="a|b|c").
 SLASH_AWK='
-BEGIN { re = "(^|[^A-Za-z0-9_.:/~<-])/(" names ")([^A-Za-z0-9_:-]|$)" }
+BEGIN {
+  re = "(^|[^A-Za-z0-9_.:/~<-])/(" names ")([^A-Za-z0-9_:-]|$)"
+  ns = "/kvendra-skills:(" names ")([^A-Za-z0-9_:-]|$)"
+}
 $0 ~ /^<!-- kvendra:[a-z0-9-]+ v[0-9]+ -->$/ { inb = 1; next }
 $0 ~ /^<!-- \/kvendra:[a-z0-9-]+ -->$/ { inb = 0; next }
-!inb && $0 ~ re { print FNR }'
+!inb && ($0 ~ re || $0 ~ ns) { print FNR }'
 
 # check_tree <package root> <tiers.tsv>: prints one code per violation (with the file) on stdout.
 check_tree() {
