@@ -163,7 +163,7 @@ emit_block() {
 # Match a single regex against $COMMAND (extended regex). Returns 0 on hit.
 match_re() {
   local re="$1"
-  printf '%s' "$COMMAND" | grep -qE "$re"
+  printf '%s' "$COMMAND" | grep -qE -e "$re"
 }
 
 # Extract first matching pattern from a list (one regex per line), echo it on hit.

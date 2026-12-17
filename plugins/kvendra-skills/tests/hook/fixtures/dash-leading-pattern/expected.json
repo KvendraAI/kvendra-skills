@@ -1,0 +1,14 @@
+{
+  "tool_name": "Bash",
+  "command": "git commit --no-verify -m x",
+  "expected_exit": 2,
+  "expected_stderr_regex": "\\[KVD-PROTECTED\\] Bash op '--no-verify.*mode: strict.*kvendra\\.git",
+  "forbidden_stderr_regex": "unrecognized option|invalid option",
+  "extra_cases": [
+    {
+      "command": "git commit -m x",
+      "expected_exit": 0,
+      "forbidden_stderr_regex": "unrecognized option|invalid option"
+    }
+  ]
+}
