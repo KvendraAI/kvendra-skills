@@ -9,7 +9,7 @@ doc-indexer	core	engine-S13
 env-check	tooling	-
 functional-expert	optional	-
 implementer	optional	-
-incident-manager	core	-
+incident-manager	core	engine-S14
 interface-validator	optional	-
 k-notes	core	engine-S14
 kvendra	optional	merge-candidate

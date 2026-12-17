@@ -5,6 +5,7 @@ metadata:
   kvendra-invocation: "user"
   kvendra-args: "[incident description or 'postmortem' to close an existing one]"
   kvendra-tier: "core"
+  kvendra-review: "engine-S14"
 ---
 
 # Incident Manager — Kvendra incident lifecycle
