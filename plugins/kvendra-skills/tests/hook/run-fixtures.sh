@@ -12,6 +12,7 @@
 #         "command": "<full command string>",
 #         "expected_exit": 0|2,
 #         "expected_stderr_regex": "<ERE>" (optional, only checked on exit 2)
+#         "forbidden_stderr_regex": "<ERE>" (optional, stderr must NOT match)
 #       }
 #
 # Usage:
@@ -154,24 +155,28 @@ run_one() {
   fi
 
   # Collect all cases: the primary case plus any in `extra_cases[]`.
-  # Each case = {command, expected_exit, expected_stderr_regex?}.
+  # Each case = {command, expected_exit, expected_stderr_regex?,
+  # forbidden_stderr_regex?}.
   local cases_json
   cases_json="$(jq -c '
     ([ {command: .command, expected_exit: .expected_exit,
-        expected_stderr_regex: (.expected_stderr_regex // "")} ]
+        expected_stderr_regex: (.expected_stderr_regex // ""),
+        forbidden_stderr_regex: (.forbidden_stderr_regex // "")} ]
      + (.extra_cases // []
         | map({command: .command, expected_exit: .expected_exit,
-               expected_stderr_regex: (.expected_stderr_regex // "")})))
+               expected_stderr_regex: (.expected_stderr_regex // ""),
+               forbidden_stderr_regex: (.forbidden_stderr_regex // "")})))
     | .[]' "$fdir/expected.json")"
 
   local all_ok=1 ncase=0 last_exit=""
-  local case_command case_exit case_re
+  local case_command case_exit case_re case_forbid
   while IFS= read -r case_obj; do
     [[ -z "$case_obj" ]] && continue
     ncase=$((ncase+1))
     case_command="$(printf '%s' "$case_obj" | jq -r '.command')"
     case_exit="$(printf '%s' "$case_obj" | jq -r '.expected_exit')"
     case_re="$(printf '%s' "$case_obj" | jq -r '.expected_stderr_regex')"
+    case_forbid="$(printf '%s' "$case_obj" | jq -r '.forbidden_stderr_regex')"
 
     local stdin_json
     stdin_json="$(jq -nc \
@@ -191,13 +196,17 @@ run_one() {
     local ok=1
     [[ "$actual_exit" != "$case_exit" ]] && ok=0
     if [[ $ok -eq 1 && -n "$case_re" ]]; then
-      grep -qE "$case_re" "$actual_stderr_file" || ok=0
+      grep -qE -e "$case_re" "$actual_stderr_file" || ok=0
+    fi
+    if [[ $ok -eq 1 && -n "$case_forbid" ]]; then
+      grep -qE -e "$case_forbid" "$actual_stderr_file" && ok=0
     fi
 
     if [[ $ok -ne 1 ]]; then
       all_ok=0
       echo "FAIL  $fixture [case $ncase: '$case_command']  (exit=$actual_exit, expected=$case_exit)"
       [[ -n "$case_re" ]] && echo "       expected stderr ~ /$case_re/"
+      [[ -n "$case_forbid" ]] && echo "       forbidden stderr ~ /$case_forbid/"
       echo "       --- actual stderr ---"
       sed 's/^/       | /' "$actual_stderr_file"
       echo "       --- end ---"
@@ -328,6 +337,9 @@ ALL_FIXTURES=(
   malformed-orphan-nested
   # REQ-KVD-11F906 RF-SK-4 — built-in vault-path rule, independent of policy.
   builtin-vault-path
+  # ISSUE-KVD-BB785A — a policy pattern that starts with '-' must still match
+  # (grep -e), not be read as a grep option and fail open.
+  dash-leading-pattern
 )
 
 if [[ $# -gt 0 ]]; then
