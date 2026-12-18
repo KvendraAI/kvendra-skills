@@ -150,10 +150,14 @@ run_one() {
   if [[ -n "$override_cwd" ]]; then
     cwd="$(subst_home "$override_cwd")"
   else
+    # The cwd sits two levels below the temporary directory, so it is never a
+    # directory beside a home even when HOME shares a parent with mktemp's
+    # folder (macOS $TMPDIR); the vault rule treats such a directory as a home.
     fixture_tmpdir="$(mktemp -d -t kvendra_hook_fixture.XXXXXX)"
-    [[ -f "$fdir/.kvendra-protected" ]] && cp "$fdir/.kvendra-protected" "$fixture_tmpdir/"
-    [[ -f "$fdir/.kvendra-workspace" ]] && cp "$fdir/.kvendra-workspace" "$fixture_tmpdir/"
-    cwd="$fixture_tmpdir"
+    cwd="$fixture_tmpdir/workspace/project"
+    mkdir -p "$cwd"
+    [[ -f "$fdir/.kvendra-protected" ]] && cp "$fdir/.kvendra-protected" "$cwd/"
+    [[ -f "$fdir/.kvendra-workspace" ]] && cp "$fdir/.kvendra-workspace" "$cwd/"
   fi
 
   # Set up the stub kvendra on PATH, if requested.

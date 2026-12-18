@@ -100,8 +100,17 @@ CWD="$(printf '%s' "$INPUT" | jq -r '.cwd // empty')"
 # `sudo`, `su`, `sh -c`…, `-C<dir>`, `--chdir`, `--git-dir`, `--work-tree`…),
 # or a word that is `/`, the home or an ancestor of it (`find / -name
 # .kvendra`), a glob over an absolute path, or a `..` segment. Existing
-# directories and symlinks are resolved with `cd -P`. `$KVENDRA_HOME`, when
-# set, is blocked by value and by name. Where the rule cannot tell, it blocks.
+# directories and symlinks are resolved with `cd -P`, and compared by identity
+# (`-ef`) with the home and its ancestors, so aliases of the home
+# (`/System/Volumes/Data/Users/x`, `/proc/self/root/home/x`) are caught; those
+# alias prefixes, `/dev/fd` and a first segment that starts with `.` (`/.vol`,
+# `/.nofollow`) are blocked outright. Constructs the hook cannot follow are
+# blocked too: `xargs`, `find -exec`/`-execdir`/`-ok`/`-okdir`, `chdir`,
+# `source` or `.`, heredocs and herestrings, and interpreters (perl, python,
+# ruby, node, php, awk, tcsh, csh, busybox, osascript…). A non-ASCII
+# character right before `vendra` (the Kelvin sign K, which APFS folds to k)
+# is blocked. `$KVENDRA_HOME`, when set, is blocked by value and by name.
+# Where the rule cannot tell, it blocks.
 VAULT_HIT=0
 VAULT_WHY=""
 # The helpers return in VR_R, without command substitution (no fork per call).
@@ -117,6 +126,7 @@ vr_phys() { # the physical path of an existing directory, else ""
   VR_R=""
   if [[ -d "$1" ]] && cd -P -- "$1" 2>/dev/null; then
     VR_R="$PWD"
+    while [[ "$VR_R" == //* ]]; do VR_R="${VR_R#/}"; done
     cd -- "$VR_OLDPWD" 2>/dev/null || true
   fi
   return 0
@@ -133,6 +143,20 @@ vr_under() { # <path> <bases...>: the path is a base or below one
   done
   return 1
 }
+vr_same() { # <path> <items...>: the path exists and is the same file as one item
+  local p="$1" x; shift
+  [[ -e "$p" ]] || return 1
+  for x in "$@"; do [[ -e "$x" && "$p" -ef "$x" ]] && return 0; done
+  return 1
+}
+vr_prefix_is_home() { # <abs path>: the path or an existing prefix of it is the home
+  local q="$1"
+  while :; do
+    vr_same "$q" "${VR_HOMES[@]}" && return 0
+    [[ "$q" == "/" ]] && return 1
+    vr_parent "$q"; q="$VR_R"
+  done
+}
 VR_HOMES=(); VR_ANCS=(/Users /home); VR_VAULTS=()
 vr_add_home() {
   local h a
@@ -147,14 +171,17 @@ vr_add_home() {
 vr_homelike() { # <abs dir>: the home, an ancestor of it, or a directory beside a home
   vr_in "$1" "${VR_HOMES[@]}" && return 0
   vr_in "$1" "${VR_ANCS[@]}" && return 0
+  vr_same "$1" "${VR_HOMES[@]}" "${VR_ANCS[@]}" && return 0
   vr_parent "$1"
   vr_in "$VR_R" "${VR_ANCS[@]}" && return 0
+  vr_same "$VR_R" "${VR_ANCS[@]}" && return 0
   return 1
 }
 vr_unsafe_dir() { # <abs dir> <a|b>: also checks its physical path and its .kvendra
   local d="$1" ph
   vr_homelike "$d" && return 0
   [[ "$2" == b ]] && vr_under "$d" "${VR_HOMES[@]}" && return 0
+  [[ "$2" == b ]] && vr_prefix_is_home "$d" && return 0
   vr_phys "$d"; ph="$VR_R"
   if [[ -n "$ph" ]]; then
     vr_homelike "$ph" && return 0
@@ -162,6 +189,7 @@ vr_unsafe_dir() { # <abs dir> <a|b>: also checks its physical path and its .kven
   fi
   vr_phys "${d%/}/.kvendra"; ph="$VR_R"
   [[ -n "$ph" ]] && vr_under "$ph" "${VR_VAULTS[@]}" && return 0
+  vr_same "${d%/}/.kvendra" "${VR_VAULTS[@]}" && return 0
   return 1
 }
 vr_block() { VAULT_HIT=1; VAULT_WHY="$1"; }
@@ -181,9 +209,18 @@ if [[ -n "$VR_KH" ]]; then
      [[ -n "$VR_KHP" && "$VR_KHP" != "/" && "$COMMAND" == *"$VR_KHP"* ]]; then
     vr_block "names KVENDRA_HOME"
   fi
+  VR_VAULTS+=("$VR_KH")
   [[ -n "$VR_KHP" ]] && VR_VAULTS+=("$VR_KHP")
 fi
 [[ "$COMMAND" == *KVENDRA_HOME* ]] && vr_block "names KVENDRA_HOME"
+
+# A non-ASCII character right before `vendra` (the Kelvin sign K folds to k
+# on APFS). Checked byte-wise in the C locale, then the locale is restored.
+VR_LC_SET="${LC_ALL+x}"; VR_LC="${LC_ALL-}"
+LC_ALL=C
+VR_NONASCII_RE=$'[\x80-\xff][vV][eE][nN][dD][rR][aA]'
+[[ "$COMMAND" =~ $VR_NONASCII_RE ]] && vr_block "non-ASCII character before vendra"
+if [[ -n "$VR_LC_SET" ]]; then LC_ALL="$VR_LC"; else unset LC_ALL; fi
 
 # Every `.kvendra` path component: not preceded or followed by [A-Za-z0-9_.-].
 VR_PAT='.[kK][vV][eE][nN][dD][rR][aA]'
@@ -212,12 +249,19 @@ if [[ $VAULT_HIT -eq 0 && ${#VR_POS[@]} -gt 0 ]]; then
       *'$'*|*'`'*|*'~'*|*'\'*) vr_block "expansion or escape" ;;
     esac
   fi
-  VR_CHDIR_RE='(^|[^A-Za-z0-9_.-])(cd|pushd|popd|eval|exec|ln|chroot|sudo|su|doas|runuser|sh|bash|zsh|dash|ksh|fish)($|[^A-Za-z0-9_.-])'
+  VR_CHDIR_RE='(^|[^A-Za-z0-9_.-])(cd|pushd|popd|chdir|eval|exec|source|ln|chroot|sudo|su|doas|runuser|xargs|parallel|watch|sh|bash|zsh|dash|ksh|fish|tcsh|csh|busybox|perl|python[0-9.]*|ruby|node|nodejs|deno|bun|php|awk|gawk|mawk|nawk|osascript|lua|tclsh|expect)($|[^A-Za-z0-9_.-])'
+  VR_FINDEXEC_RE='(^|[[:space:]])-(exec|execdir|ok|okdir)($|[[:space:]])'
+  VR_DOTCMD_RE=$'(^|[;&|(\n])[[:space:]]*\\.[[:space:]]'
+  VR_ALIAS_RE='/system/volumes/data|/proc/[^/[:space:]]*/(root|cwd|fd)|/dev/fd($|/)|(^|[^A-Za-z0-9_.-])/\.[^/[:space:]]'
   VR_LONGDIR_RE='(^|[[:space:]])--(chdir|directory|cwd|git-dir|work-tree|prefix)([=[:space:]]|$)'
   if [[ $VAULT_HIT -eq 0 ]]; then
     if [[ "$COMMAND" =~ $VR_CHDIR_RE || "$COMMAND" =~ $VR_LONGDIR_RE ]]; then
-      vr_block "directory change or nested shell"
+      vr_block "directory change, nested shell or interpreter"
     fi
+    [[ "$COMMAND" =~ $VR_FINDEXEC_RE ]] && vr_block "find -exec or -execdir"
+    [[ "$COMMAND" =~ $VR_DOTCMD_RE ]] && vr_block "source with ."
+    [[ "$COMMAND" == *'<<'* ]] && vr_block "heredoc or herestring"
+    [[ "$COMMAND" =~ $VR_ALIAS_RE ]] && vr_block "alias of the file system root"
     shopt -u nocasematch
     [[ "$COMMAND" =~ (^|[[:space:]])-[A-Za-z]*C ]] && vr_block "directory option -C"
     shopt -s nocasematch
@@ -246,9 +290,9 @@ if [[ $VAULT_HIT -eq 0 && ${#VR_POS[@]} -gt 0 ]]; then
       if vr_in "$vr_dt" "${VR_HOMES[@]}" || vr_in "$vr_dt" "${VR_ANCS[@]}"; then
         vr_block "names the home or an ancestor"; break
       fi
-      vr_phys "$vr_d"; vr_ph="$VR_R"
-      if [[ -n "$vr_ph" ]] && { vr_in "$vr_ph" "${VR_HOMES[@]}" || vr_in "$vr_ph" "${VR_ANCS[@]}"; }; then
-        vr_block "names the home or an ancestor"; break
+      # Symlinks and aliases (`/System/Volumes/Data/Users/x`): by identity.
+      if vr_same "$vr_d" "${VR_HOMES[@]}" "${VR_ANCS[@]}"; then
+        vr_block "same file as the home or an ancestor"; break
       fi
     done
     set +f

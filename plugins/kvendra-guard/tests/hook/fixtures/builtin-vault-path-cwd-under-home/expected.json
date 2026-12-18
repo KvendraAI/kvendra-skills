@@ -12,6 +12,8 @@
     { "command": "cat ../.kvendra/x", "expected_exit": 2 },
     { "command": "cd ../.. && ls .kvendra", "expected_exit": 2 },
     { "command": "find .. -name .kvendra", "expected_exit": 2 },
-    { "command": "find ../.. -name .kvendra", "expected_exit": 2 }
+    { "command": "find ../.. -name .kvendra", "expected_exit": 2 },
+    { "command": "pwd | cut -d/ -f1-3 | xargs -IX cat X/.kvendra/vars.blob", "expected_exit": 2 },
+    { "command": "find . -maxdepth 0 -execdir cat .kvendra/vars.blob {} +", "expected_exit": 2 }
   ]
 }

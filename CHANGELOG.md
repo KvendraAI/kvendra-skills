@@ -29,22 +29,33 @@ Kvendra KB with the same content plus traceability links.
   shell (`cd`, `pushd`, `popd`, `eval`, `exec`, `ln`, `sudo`, `sh -c`…,
   `-C<dir>`, `--git-dir`, `--work-tree`…), or a word that names `/`, the home
   or an ancestor of it (`find / -name .kvendra`), a glob over an absolute
-  path or a `..` segment. Existing directories and symlinks are resolved, and
-  `$KVENDRA_HOME`, when set, is blocked by value and by name. Where the rule
-  cannot tell, it blocks. `deny-vault-paths.sh` (file tools) already resolved
+  path or a `..` segment. Existing directories and symlinks are resolved and
+  compared by identity (`-ef`) with the home and each ancestor, so aliases of
+  the home are caught; the alias prefixes `/System/Volumes/Data`,
+  `/proc/<pid>/root`, `/proc/<pid>/cwd`, `/proc/<pid>/fd`, `/dev/fd` and a
+  first segment that starts with `.` (`/.vol`) are blocked outright. So are
+  the constructs the hook cannot follow: `xargs`, `find -exec`, `-execdir`,
+  `-ok` and `-okdir`, `chdir`, `source` or `.`, heredocs and herestrings, and
+  interpreters (perl, python, ruby, node, php, awk, tcsh, csh, busybox,
+  osascript…). A non-ASCII character right before `vendra` (the Kelvin sign)
+  is blocked. `$KVENDRA_HOME`, when set, is blocked by value and by name.
+  Where the rule cannot tell, it blocks. `deny-vault-paths.sh` (file tools) already resolved
   paths against the home and does not change.
 
 ### Notes
-- Hook fixtures: `builtin-vault-path` (93 cases) blocks the home forms over
+- Hook fixtures: `builtin-vault-path` (129 cases) blocks the home forms over
   `cat`, `ls`, `cp`, `find`, `grep`, `rsync`, `tar` and redirections, and
-  every probe of the validation RUN-KVD-1002E3; the new
+  every probe of the validations RUN-KVD-1002E3 and RUN-KVD-941D2A; the new
   `builtin-vault-path-relative` lets the safe forms pass and fails when the
   fix is reverted; the new `builtin-vault-path-cwd-home` and
   `builtin-vault-path-cwd-under-home` cover the cwd. `tests/hook/run-fixtures.sh`
   replaces `@HOME@`, `@USER@` and `@HOMEPARENT@` from the runner's `$HOME`,
-  so no fixture carries a home path. `tests/standalone/run.sh` adds the same
-  checks for both hooks under its own temporary home, including a home with
-  a space and `$KVENDRA_HOME`.
+  so no fixture carries a home path, and runs each fixture two levels below
+  its temporary directory, so the result does not depend on where `$HOME`
+  and `$TMPDIR` sit. `tests/standalone/run.sh` adds the same checks for both
+  hooks under its own temporary home, including a home with a space,
+  `$KVENDRA_HOME`, a missing home, aliases that only `-ef` can see and a
+  symlinked `.kvendra` into a subdirectory of the vault.
 - Tracking: ISSUE-KVD-BECAD8.
 
 ## [4.0.0] — 2026-12-17 — Client-neutral skills (Agent Skills format); the hooks move to the optional kvendra-guard 1.0.0
