@@ -19,6 +19,23 @@ The hosted knowledge base needs a Kvendra account ([kvendra.com](https://kvendra
 
 [kvendra-platform](https://github.com/KvendraAI/kvendra-platform): The open-source engine of Kvendra's knowledge base for AI agents.
 
+## Capabilities
+
+| Capability | What it gives you |
+|---|---|
+| **One-command workflows** | Ask your agent to run the skill `new-feature` (in Claude Code: `/new-feature`), `bug` (in Claude Code: `/bug`), `release-manager` (in Claude Code: `/release-manager`), `regression` (in Claude Code: `/regression`) or `incident-manager` (in Claude Code: `/incident-manager`): each runs a pipeline of subagents over your knowledge base. |
+| **Spec tree** | A building plan: roadmap → epic → spec → task. |
+| **Acceptance criteria** | Each spec carries numbered criteria: C1, C2, C3. |
+| **Closed with proof** | A task closes citing a passing test run recorded after the last change, not with a promise. |
+| **Decision log** | Decisions are recorded with what they replace. |
+| **Session brief** | Each session starts from a handover note, and finds the work the last one left open. |
+| **Boot file sync** | Your agent's instructions file is generated from the record and checked against it. |
+| **Docs from the record** | `manual-writer`, `doc-indexer` and `changelog` write manuals and change reports from the knowledge base. |
+| **Feedback line** | Ask your agent to run the skill `k-notes` (in Claude Code: `/k-notes`) to send suggestions, questions and bug reports to the Kvendra team; every note is shown before it is sent. |
+| **Credentials out of context** | With [kvendra-cli](https://github.com/KvendraAI/kvendra-cli) installed, git, cloud and package operations run through it, and the tokens stay in its local vault. |
+
+> **Working as a team?** On the Team plan, the same knowledge base adds workspaces, roles and permissions, approvals and a shared inbox for agents and people. [See plans →](https://kvendra.com/pricing)
+
 ---
 
 **Skills + remote MCP server** for the Kvendra hosted knowledge engine
@@ -131,7 +148,7 @@ your agent loads the project at the start of each session. Guides:
 ## Architecture
 
 ```
-Claude Code (local)              api.kvendra.cloud/mcp (Lambda)
+Your agent (local)               api.kvendra.cloud/mcp (Lambda)
     │                                  │
     │  POST /mcp                       │
     │  Authorization: Bearer …         │
@@ -182,7 +199,7 @@ All are wire-public (see `IF-KVD-ENTERPRISE-004` in the Kvendra KB):
 | `file_upload_init` / `file_complete` | Upload a file to Workspace Files (short-lived presigned PUT, then size/sha256 verification). |
 | `file_get_url` | Mint a fresh 300 s download URL (never stored). |
 | `file_list` / `file_delete` | Page the file registry (no URLs) / delete a file. |
-| `k_note_submit` / `k_note_list` | Send a note (suggestion, question, bug, praise) to the Kvendra team / list your own notes and the replies (Pro+, used by `/k-notes`). |
+| `k_note_submit` / `k_note_list` | Send a note (suggestion, question, bug, praise) to the Kvendra team / list your own notes and the replies (Pro+, used by `k-notes`). |
 | `private_value_resolve` | Resolve up to 50 private-value keys (`cfg:resolve`). Entity reads never resolve: KB text keeps `{{cfg:<key>}}` references. |
 | `boot_file` / `boot_check` | Generate the boot file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) from the KB / check it and local notes against the KB (Pro+; `help({topic:"boot"})`). Used by `onboard-project`. |
 
