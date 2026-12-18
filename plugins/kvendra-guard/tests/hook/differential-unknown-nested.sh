@@ -36,7 +36,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="${HOOK:-$(cd "$SCRIPT_DIR/../../scripts" && pwd)/block-unsafe-ops.sh}"
 FIXTURES_DIR="$SCRIPT_DIR/fixtures"
-SKILL_MD="$(cd "$SCRIPT_DIR/../../skills/onboard-project" && pwd)/SKILL.md"
+SKILL_MD="$(cd "$SCRIPT_DIR/../../../kvendra-skills/skills/onboard-project" && pwd)/SKILL.md"
 
 [[ -f "$HOOK" ]]     || { echo "ERROR: hook not found at $HOOK" >&2; exit 1; }
 [[ -f "$SKILL_MD" ]] || { echo "ERROR: SKILL.md not found at $SKILL_MD" >&2; exit 1; }

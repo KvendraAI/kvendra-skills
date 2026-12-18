@@ -1,13 +1,15 @@
 ---
 name: onboard-project
-description: Onboard a new Kvendra project (or new component of an existing project) — interactive pipeline with auto tier detection, PRJ/CMP/GLO/STD entity creation, and CLAUDE.md generation (from the Kvendra server's boot_file tool on Pro and above; from the canonical template on the free tier)
-user_invocable: true
-args: "[project_id (uppercase 3-6 chars) or 'add-component <component-name>' for existing project]"
+description: Onboard a new Kvendra project (or new component of an existing project) — interactive pipeline with auto tier detection, PRJ/CMP/GLO/STD entity creation, and boot file generation (CLAUDE.md, AGENTS.md or GEMINI.md from the Kvendra server's boot_file tool on Pro and above; CLAUDE.md from the canonical template on the free tier, Claude Code only)
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[project_id (uppercase 3-6 chars) or 'add-component {component-name}' for existing project]"
+  kvendra-tier: "tooling"
 ---
 
 # Onboard Project v2 — Bootstrap a Kvendra project end-to-end
 
-Creates the full structure of a new project (or a new component for an existing project) in the Kvendra KB, generates the project's `CLAUDE.md` — on Pro and above with the Kvendra server's `boot_file` tool, which builds it from the KB (`help({topic:"boot"})`); on the free tier from the canonical template STD (found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]`) — and applies the schema conventions documented in `help({topic:"workspace-layout"})`. Soft orchestrator — opens a TXN to bundle creates but does NOT delegate to other v3 subagents.
+Creates the full structure of a new project (or a new component for an existing project) in the Kvendra KB, generates the project's boot file — on Pro and above with the Kvendra server's `boot_file` tool, which builds the running client's file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) from the KB (`help({topic:"boot"})`); on the free tier `CLAUDE.md` from the canonical template STD (found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]`) — and applies the schema conventions documented in `help({topic:"workspace-layout"})`. Soft orchestrator — opens a TXN to bundle creates but does NOT delegate to other v3 subagents.
 
 The skill **auto-detects** the engine tier via `whoami` and **does not ask the user** for information that can be inferred from the environment.
 
@@ -20,14 +22,14 @@ The skill **auto-detects** the engine tier via `whoami` and **does not ask the u
 
 ## Step 0 — Initialization
 
-Resolve `project_id` from `$ARGUMENTS` or from the current workspace `CLAUDE.md` (if onboarding a new component for an existing project).
+Resolve `project_id` from `$ARGUMENTS` or from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) of the current workspace (if onboarding a new component for an existing project).
 
 Read `help({topic:"workspace-layout"})` to refresh the canonical metadata conventions before creating PRJ/CMP entities (forward-compatible if the schema evolves).
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -120,7 +122,7 @@ Call `whoami`. Decide the mode based on the response:
 
 | `whoami` response | Tier | Mode | MCP server |
 |---|---|---|---|
-| `tier:"pro"|"team"|"enterprise"`, `auth_mode:"jwt"`, `identity_source:"oidc"` | as returned | cloud | `kvendra-cloud` (Enterprise SaaS) |
+| `tier:"pro"|"team"|"enterprise"`, `auth_mode:"jwt"`, `identity_source:"oidc"` | as returned | cloud | the Kvendra server (Enterprise SaaS; see the kb-server block) |
 | `tier:"free"`, `mode:"local"` or empty | `free` | local | `kvendra-platform` self-host |
 | ambiguous / no response | — | ask user as fallback | — |
 
@@ -132,16 +134,19 @@ writes are enabled while the trial is active", and never say the account
 "may not be able to save". A real write failure (a 403 with a trial or tier
 error) is still reported as an error, with its message. The first session after onboarding follows the same rule.
 
-Record the resolved tier — it will be written to `CLAUDE.md` (section Project, `tier:` flag) verbatim. NEVER ask the user a tier that `whoami` already returned authoritatively.
+Record the resolved tier — it will be written to the boot file (section Project, `tier:` flag) verbatim. NEVER ask the user a tier that `whoami` already returned authoritatively.
 
 **Boot file path.** Look for a `boot_file` tool on the Kvendra server (load
 its deferred tools first):
 - **Listed** (Pro and above) → **boot_file path**: the engine generates
-  `CLAUDE.md` from the KB (Step 6, path B). The Particulars are pointers in
+  the running client's boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`)
+  from the KB (Step 6, path B). The Particulars are pointers in
   `PRJ.metadata.boot_notes`, never free text in the file.
 - **Not listed** (free tier on `kvendra-platform`, or an engine without it)
   → **template path**: the skill renders the canonical template (Step 6,
-  path A), as before.
+  path A), as before. The template path writes `CLAUDE.md` from the plugin's `CLAUDE.md.template`, so it
+  works only in Claude Code. On another client (Codex, Antigravity), use Pro and
+  above, where `boot_file` writes that client's boot file.
 
 Record the path; Steps 3, 5, 6 and 7 branch on it.
 
@@ -170,7 +175,7 @@ Run `kvendra --version` via Bash (read-only, allowlisted by the hook). Capture s
 **If CLI NOT installed → present 3 explicit options to the owner**:
 
 1. **Install now** (recommended for cloud tier). Print: `cargo install kvendra` (or point to the GitHub releases binary if cargo is unavailable). Wait for owner to confirm install, then re-run sub-step 1.5.a.
-2. **Continue broker-less** (acceptable for `tier:free` local / docs-only projects). Onboarding proceeds and the seed `STD-<PROJ>-BROKER-POLICY` is still created, in the same `strict` mode as any other project — the KB entity is the contract, the workspace file is only its materialisation. What changes is that **no `.kvendra-protected` file is written at all** (Step 6.5 is skipped) and no `broker_capabilities_seen` block is produced. A missing marker is the documented no-enforcement state of the broker-policy contract; there is no `off` mode, and writing one fails closed on every Bash call with `invalid mode`. Persist on the STD: `metadata.broker_install_skipped: true` and `metadata.policy_materialised: false`. Tell the owner that enforcement starts only once the broker is installed, the flag is cleared on the STD, and `/sync-claudemd --policy-only` is run. Warn as well if an ancestor directory already carries a marker: that ancestor policy governs this workspace anyway, because the hook resolves the nearest marker upwards.
+2. **Continue broker-less** (acceptable for `tier:free` local / docs-only projects). Onboarding proceeds and the seed `STD-<PROJ>-BROKER-POLICY` is still created, in the same `strict` mode as any other project — the KB entity is the contract, the workspace file is only its materialisation. What changes is that **no `.kvendra-protected` file is written at all** (Step 6.5 is skipped) and no `broker_capabilities_seen` block is produced. A missing marker is the documented no-enforcement state of the broker-policy contract; there is no `off` mode, and writing one fails closed on every Bash call with `invalid mode`. Persist on the STD: `metadata.broker_install_skipped: true` and `metadata.policy_materialised: false`. Tell the owner that enforcement starts only once the broker is installed, the flag is cleared on the STD, and the skill `sync-claudemd` is run with `--policy-only`. Warn as well if an ancestor directory already carries a marker: that ancestor policy governs this workspace anyway, because the hook resolves the nearest marker upwards.
 3. **Cancel onboarding**. Owner aborts; orchestrator calls `txn_cancel` if a TXN is already open (which at Step 1.5 it should NOT be — TXN opens at Step 4).
 
 ### 1.5.c — Detect GitHub remote (informational)
@@ -246,7 +251,7 @@ Idempotency: if the existing block has the same `broker_version` + `checksum`, o
 
 Per `NFR-CAP-7` (REQ-ECDAE9) the block is additive: it does not change `schema_version` and no hook logic reads it. Tolerance of unknown top-level keys is a **versioned** guarantee, not an unconditional one. Hooks at or above the minimum plugin version declared by the broker-policy contract (`STD-<PROJ>-BROKER-POLICY.metadata.hook_min_plugin_version`) ignore unknown top-level keys and the mappings nested under them; earlier hooks abort with a YAML parse error and fail closed on every Bash call in that workspace. The marker file is shared by everyone who works in the workspace, so the floor applies to every hook that reads the file, not only the one on this machine. If that floor is not met — or is unknown — skip this sub-step and record the observed broker version in the KB only (sub-step 1.5.g), which needs no file write.
 
-**Note**: in **add-component mode** this step is SKIPPED — `.kvendra-protected` belongs to the workspace root, not the component subdir. Re-syncing is the job of `/sync-claudemd --policy-only`.
+**Note**: in **add-component mode** this step is SKIPPED — `.kvendra-protected` belongs to the workspace root, not the component subdir. Re-syncing is the job of the skill `sync-claudemd` with `--policy-only`.
 
 ### 1.5.g — Update `STD-<PROJ>-BROKER-POLICY.metadata.capabilities_seen_version`
 
@@ -277,8 +282,8 @@ Emit, in order, only the warnings that apply:
 - If `capabilities_parse_failed == true`:
   ```
   ⚠ capabilities snapshot was NOT written. Informational only — enforcement is
-    unaffected. No re-population surface exists today: `/sync-claudemd
-    --policy-only` renders the policy from the KB STD, never runs broker
+    unaffected. No re-population surface exists today: the skill `sync-claudemd`
+    with `--policy-only` renders the policy from the KB STD, never runs broker
     discovery, and so preserves an existing snapshot but cannot create a
     missing one. Until a refresh surface ships, drift detection relies on the
     KB IF-MANIFEST diff of sub-step 1.5.e.
@@ -294,7 +299,7 @@ Read `$ARGUMENTS`:
   ```
   If it exists, abort with a message — the user probably wants `add-component` mode.
 
-- `add-component <COMPONENT_CODE>` → **new component mode**. Read PRJ from cwd's CLAUDE.md, confirm it exists in the KB.
+- `add-component <COMPONENT_CODE>` → **new component mode**. Read PRJ from the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) in cwd, confirm it exists in the KB.
 
 - Empty → ask the user interactively (Project ID + mode).
 
@@ -426,9 +431,9 @@ This is the deterministic transform applied at Step 5 once the answers are known
    # STD-<PROJ>-<COMP>-DEPLOY-PROCESS — TODO
    <Auto-generated stub by onboard-project. No STD-TPL backed this archetype (D1=<answer>).
    Fill in Pre-conditions / Steps / Post-conditions / Variables / Validation / Rollback
-   sections before running /deploy.>
+   sections before running the skill deploy.>
    ```
-   `metadata.status: "stub"`, `tags: [..., "status:stub"]`. The future `kvendra-skills:deploy` skill refuses to run against stub STDs.
+   `metadata.status: "stub"`, `tags: [..., "status:stub"]`. The skill `deploy` refuses to run against stub STDs.
 
 ### Operational policy (only new project)
 
@@ -549,7 +554,7 @@ each one before writing any entity:
    Persist this handoff text in the KB — `PRJ.metadata.local_vars_handoff`
    (new project) or `CMP.metadata.local_vars_handoff` (new component), as a
    list of the exact commands — not only in the chat, and repeat it under
-   "Next steps" of the output. `/env-check` (check 11) later confirms that
+   "Next steps" of the output. The skill `env-check` (check 11) later confirms that
    every declared key is present and verified on the machine.
 
 ### For a new project
@@ -621,11 +626,15 @@ each one before writing any entity:
 2. **`IF-<PROJECT_ID>-<COMP>-<auto>`** for each interface auto-detected from the component's source tree (endpoints, SQS topics, DynamoDB tables, exported APIs, webhooks).
 
 3. **Initial STD-DEPLOY-PROCESS stub** (optional, recommended for backend/frontend components):
-   `STD-<PROJECT_ID>-<COMP>-DEPLOY-PROCESS` with a placeholder Steps section the owner fills later. Without it, the future `kvendra-skills:deploy` skill (REQ-KVD-SKILLS-629F77 Fase 3) cannot run for that component.
+   `STD-<PROJECT_ID>-<COMP>-DEPLOY-PROCESS` with a placeholder Steps section the owner fills later. Without it, the skill `deploy` (REQ-KVD-SKILLS-629F77 Fase 3) cannot run for that component.
 
-## Step 6 — Generate CLAUDE.md
+## Step 6 — Generate the boot file
 
 ### Path A — template (free tier, no `boot_file`)
+
+The template path writes `CLAUDE.md` from the plugin's `CLAUDE.md.template`, so it
+works only in Claude Code. On another client (Codex, Antigravity), use Pro and
+above, where `boot_file` writes that client's boot file.
 
 1. Read the canonical template STD from the KB, found by `entity_query` for `entity_type: "STD"` with `tags_all: ["scope:claudemd", "playbook_type:doc-template"]` (or read the local file `kvendra-skills/plugins/kvendra-skills/CLAUDE.md.template` if running offline against Platform self-host).
 2. Render with substitutions:
@@ -641,29 +650,56 @@ each one before writing any entity:
 
 `boot_file` reads the active PRJ, so on this path Step 6 runs **after**
 Step 8 (`txn_activate`). Only in new-project mode; in add-component mode the
-existing CLAUDE.md is preserved (if `boot_check` reports it stale, its
+existing boot file is preserved (if `boot_check` reports it stale, its
 `next_step` and `help({topic:"boot"})` say how to replace it).
 
-1. Call `boot_file({ project_id: "<PROJECT_ID>", client: "claude" })`.
+0. Pick the `boot_file` client from the client you are running in:
+   `claude` (Claude Code) → `CLAUDE.md`; `agents` (Codex, Antigravity) →
+   `AGENTS.md`; `gemini` (a client that reads `GEMINI.md`) → `GEMINI.md`
+   (`help({topic:"boot"})`). If you cannot tell which client is running,
+   ask the user which one it is; never guess.
+1. Call `boot_file({ project_id: "<PROJECT_ID>", client: "<client>" })`.
+   Its answer names the file to write in `filename`: write that file, never
+   a fixed `CLAUDE.md`.
 2. Read its `warnings` by index: a note left out (`NOTE_INVALID`,
    `NOTE_OVER_CAP`, `NOTE_PRIVATE_VALUE`, `NOTE_IMPORTED_ID`) or served
    without a pointer (`NOTE_WITHOUT_POINTER`) is fixed in
    `PRJ.metadata.boot_notes` with a guarded update (`entity_get` the PRJ,
    then `entity_update` with `expected_version`), and `boot_file` is called
    again.
-3. If `<cwd>/CLAUDE.md` already exists, never replace it silently: call
-   `boot_check` with it (`kind: "boot"`). Lines inside the `KVENDRA:MANUAL`
-   and `KVENDRA:PROJECT` markers are template text; any other non-empty line
-   that is not in `content` is a project fact kept only on this machine.
-   Show each one with its `next_step` and ask the user to move it to the KB
-   (a note, a decision or a project STD, with its pointer in `boot_notes`)
-   or drop it; never drop one without asking. Then show the diff and ask
-   before writing. Keep a copy as `CLAUDE.md.bak` unless git holds it with
-   no local changes.
-4. Write `content` to `<cwd>/CLAUDE.md` exactly as served. Do not render or
-   translate any line: the engine owns the template. Private-value
-   references stay unresolved (the served file carries the
-   `kvendra:private-refs` line when it has one).
+3. If `<cwd>/<filename>` does not exist, write `content` to it exactly as
+   served: a new file is exactly `content`.
+4. If it exists, never write the whole file over it: change only its KVENDRA
+   block. Call `boot_check` with it (`kind: "boot"`, `client: "<client>"`)
+   and follow `help({topic:"boot"})` (template 2.1):
+   - The block is the lines from `<!-- KVENDRA:BEGIN -->` to
+     `<!-- KVENDRA:END -->` (markers inside a code block do not count).
+     Every line outside it is the user's: it is never compared, moved or
+     deleted. Keep every one of those lines byte for byte, and never ask the
+     user to move or drop them.
+   - `BOOT_FILE_STALE`: replace only the lines of its `block_lines`
+     (`from`-`to`) with `content`. A 2.0 or 1.x file has no block markers:
+     `block_lines` names its generated region (`migrate_to`); replace only
+     that region and keep every other line. Never replace a block silently:
+     first move each line of `lines_not_in_kb` (lines inside the block that
+     are not in the KB) to the KB and its pointer to `boot_notes`, or below
+     the block, and ask the user before dropping any of them. With
+     `project_id_local` (the block names another project): ask the user
+     which project this folder belongs to and replace nothing.
+   - `BOOT_BLOCK_MISSING` (no Kvendra block): if the user agrees, add
+     `content` as one block and keep every other line.
+   - `BOOT_BLOCK_INVALID`: with reason `markers`, nothing was compared and
+     the whole file is the user's: show the marker lines it lists and replace
+     nothing until the markers are fixed. With `duplicate_generated`, ask the
+     user before removing that copy.
+   - No `BOOT_FILE_STALE` and no block hint: the block is current; write
+     nothing.
+   Before writing, show the diff and ask the user. Keep a copy as
+   `<filename>.bak` unless git holds it with no local changes.
+5. Do not render or translate any line of `content`: the engine owns the
+   template. Private-value references stay unresolved (the served file
+   carries the `kvendra:private-refs` line when it has one). After writing,
+   `boot_check` reports no `BOOT_FILE_STALE`.
 
 ## Step 6.5 — Materialise `.kvendra-protected` (broker policy)
 
@@ -675,13 +711,13 @@ Only in **new project mode**, and only when the project materialises a policy. S
 4. Validate the payload (each regex must compile under `grep -E`; `mode` valid; `require_broker[].primitive` in the 7-value enum).
 5. Write the file atomically to `<workspace_root>/.kvendra-protected` with the canonical header comment:
    ```
-   # synced from <std_id> (do not edit by hand — run /sync-claudemd --policy-only)
+   # synced from <std_id> (do not edit by hand — run the skill sync-claudemd with --policy-only)
    ```
    Private-value references in the STD payload are written verbatim, never resolved. If there is at least one, add the `# kvendra:private-refs …` line right below the header (outside the `checksum`, same text as in `sync-claudemd` Step 6.6).
 6. If `.kvendra-protected` already exists at workspace root, prompt the user before overwriting. The default is **DO NOT overwrite** an existing file (protects manual edits / prior project tenants).
 7. Best-effort cleanup of legacy `.kvendra-workspace` if it exists in the same directory: leave it in place (do NOT delete), but log an INFO line recommending the user remove it after one release.
 
-**Add-component mode**: this step is SKIPPED — `.kvendra-protected` belongs to the workspace root, not the component subdir. Re-syncing on existing projects is the job of `/sync-claudemd --policy-only`.
+**Add-component mode**: this step is SKIPPED — `.kvendra-protected` belongs to the workspace root, not the component subdir. Re-syncing on existing projects is the job of the skill `sync-claudemd` with `--policy-only`.
 
 ## Step 7 — Validate completeness
 
@@ -751,11 +787,12 @@ tier:<free|pro|team|enterprise>  (via whoami)
 (`Proposals:` / `Rejected:` only when non-empty. A proposed `GLO` / `IF`
 is NOT listed under "Entities created".)
 
-### CLAUDE.md generated
-- Path: <cwd>/CLAUDE.md
-- Source: boot_file (template_version 2.0, sha256 <hash>, notes served <N>) | template (manual_version 1.1)
+### Boot file generated
+- Path: <cwd>/<filename> (boot_file path: `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, as `boot_file` names it; template path: `CLAUDE.md`)
+- Source: boot_file (template_version <template_version from boot_file>, sha256 <hash>, notes served <N>) | template (manual_version 1.1)
+- boot_file path: new file | block replaced (lines <from>-<to>) | block added | unchanged; lines outside the block kept: <N>
 - Lines: <N> (target ≤40)
-- Sections: 3/3 (Manual marked, Project marked, Particulars present)
+- (template path only) Sections: 3/3 (Manual marked, Project marked, Particulars present)
 - tier: <tier>
 
 ### Verified against GLO
@@ -763,9 +800,9 @@ is NOT listed under "Entities created".)
 - Conflicts: 0/N
 
 ### Next steps
-- Open the first REQ for the project: `/requirements-analyst <description>`
-- Pro and above: the bootstrap calls `boot_check`; when it reports `BOOT_FILE_STALE`, follow its `next_step` (`boot_file`, `help({topic:"boot"})`). Project notes go to `PRJ.metadata.boot_notes` as pointers, never to the file. `/sync-claudemd --policy-only` re-syncs `.kvendra-protected`.
-- Free tier: sync the CLAUDE.md whenever the canonical template evolves (`/sync-claudemd <PROJECT_ID>`). There is no CLAUDE.md linter: Step 7 verifies the file this skill writes.
+- Open the first REQ for the project: run the skill `requirements-analyst` with `<description>`
+- Pro and above: the bootstrap calls `boot_check`; when it reports `BOOT_FILE_STALE`, follow its `next_step` (`boot_file`, `help({topic:"boot"})`). Project notes go to `PRJ.metadata.boot_notes` as pointers, never to the file. The skill `sync-claudemd` with `--policy-only` re-syncs `.kvendra-protected`.
+- Free tier (Claude Code only): sync the CLAUDE.md whenever the canonical template evolves (the skill `sync-claudemd` with `<PROJECT_ID>`). There is no CLAUDE.md linter: Step 7 verifies the file this skill writes.
 - (Add-component mode only) Define STD-DEPLOY-PROCESS for the new component so the generic deploy skill can run.
-- (Only if local variables were declared) Owner, in your own terminal: `kvendra vars set <key> --type <type>` for each key listed in `local_vars_handoff`; then `/env-check` (check 11).
+- (Only if local variables were declared) Owner, in your own terminal: `kvendra vars set <key> --type <type>` for each key listed in `local_vars_handoff`; then the skill `env-check` (check 11).
 ```

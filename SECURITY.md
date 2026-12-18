@@ -33,6 +33,16 @@ This policy applies to all Kvendra products and services, including but not limi
 - Open-source SDKs and CLI tools published under github.com/KvendraAI
 - Self-hosted distributions (Helm chart, Docker compose)
 
+## Local hooks (kvendra-guard)
+
+From kvendra-skills 4.0.0 the local Claude Code hooks (Bash policy from
+`.kvendra-protected`, vault-path deny, local-variable scans, session nudges
+and the communication Stop check) live in the optional plugin
+`plugins/kvendra-guard`, not in kvendra-skills. They are a brake, not a
+control: the guarantees are the `kvendra` broker allowlists, the vault
+encryption and the engine. Report a bypass of a kvendra-guard hook as a
+vulnerability in this repository.
+
 ## Out of Scope
 
 - Issues in third-party dependencies (please report upstream)

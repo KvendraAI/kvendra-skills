@@ -1,8 +1,10 @@
 ---
 name: deploy
 description: Deploy a Kvendra component (e.g. CMP-KVD-WEB, CMP-KVD-ENTERPRISE) by executing the canonical deploy playbook from the KB. Generic, model-agnostic, STD-driven — no tech specifics in this skill.
-user_invocable: true
-args: "<CMP-id or component-code>  e.g. /deploy CMP-KVD-WEB  or  /deploy enterprise"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "{CMP-id or component-code}  e.g. CMP-KVD-WEB  or  enterprise"
+  kvendra-tier: "core"
 ---
 
 # Deploy v1 — Generic STD-driven deploy orchestrator
@@ -28,14 +30,14 @@ run.
 
 ## Step 0 — Initialization + fail-safe
 
-1. Resolve `project_id` + current `tier` from `<cwd>/CLAUDE.md` (per the canonical bootstrap protocol).
-2. Verify the MCP for the project's tier responds. If `kvendra-cloud` (or Platform local for tier:free) is unreachable: STOP and surface the canonical fail-safe message per `PAT-KVD-2CBB6D` L3. NO Bash fallback for the deploy itself.
-3. Verify the broker `kvendra` is connected (`mcp__kvendra__*` tools listed). If not: STOP — the deploy requires broker primitives for AWS/git/shell ops. Tell the user to reconnect.
+1. Resolve `project_id` + current `tier` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) in `<cwd>` (per the canonical bootstrap protocol).
+2. Verify the MCP for the project's tier responds. If the Kvendra server (see the kb-server block; Platform local for tier:free) is unreachable: STOP and surface the canonical fail-safe message per `PAT-KVD-2CBB6D` L3. NO Bash fallback for the deploy itself.
+3. Verify the broker `kvendra` is connected (its tools `kvendra_git`, `kvendra_aws`, `kvendra_shell`… are listed, with whatever prefix your client adds). If not: STOP — the deploy requires broker primitives for AWS/git/shell ops. Tell the user to reconnect.
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -174,6 +176,15 @@ See `help({topic:"broker-policy"})` for the schema and resolution
 order. Ops blocked by policy fail with a `[KVD-PROTECTED]` error
 pointing to the required broker primitive.
 
+
+<!-- kvendra:delegation v2 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
+- **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change: running their phase inline is a protocol violation, never a shortcut. The reason is `record_run`: in every mode `tester` and `validator` record each run with `record_run`, and a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
+<!-- /kvendra:delegation -->
 ## Step 1 — Resolve target component
 
 Parse `$ARGUMENTS`:
@@ -201,7 +212,8 @@ is a blocker reported on the first line of the Output (Step 8).
    ```
 2. **1 result** → that is the deploy's REL. **0 results** → create it in
    `planning` through the release manager (it computes the next version):
-   `Skill(skill="kvendra-skills:release-manager", args="create --component <COMP> --type patch --auto")`.
+   run the skill `release-manager` with
+   `create --component <COMP> --type patch --auto`, in this session (see **Delegation**).
 3. If the REL cannot be found or created (tool error, `403`, a pending
    proposal, an invalid id): note the reason, continue with the deploy with no
    REL, and let Step 8 report it.
@@ -231,7 +243,7 @@ entity_query({
 - **1 result**: continue with that playbook.
 - **0 results**: **FAIL-SAFE per `ADR-KVD-SKILLS-BB0E8A`**. Do NOT improvise the deploy steps from memory. Tell the user:
 
-  > *"No `STD-<PROJECT>-<COMP>-DEPLOY-PROCESS` exists in the KB for `CMP-<PROJECT>-<COMP>`. I cannot deploy without an explicit playbook. Define it with `/requirements-analyst` or create the STD entity manually, then re-run me."*
+  > *"No `STD-<PROJECT>-<COMP>-DEPLOY-PROCESS` exists in the KB for `CMP-<PROJECT>-<COMP>`. I cannot deploy without an explicit playbook. Define it with the skill `requirements-analyst` or create the STD entity manually, then re-run me."*
 
 - **>1 results** (duplicates): pick `[0]` (most recent), surface a WARNING that duplicates exist + recommend archiving the older ones.
 
@@ -276,9 +288,9 @@ Walk the `## Steps` content and substitute every `{VAR}` placeholder with its va
 For each step in `## Steps` (in order):
 
 1. Identify the primitive needed (per the inline reference in the step):
-   - "`kvendra.aws operation: s3_sync`" → call `mcp__kvendra__kvendra_aws` with the right args.
-   - "`kvendra.shell exec`" → call `mcp__kvendra__kvendra_shell` with `binary` + `argv` + `accept_destructive: true`.
-   - "`kvendra.git commit/push`" → call `mcp__kvendra__kvendra_git`.
+   - "`kvendra.aws operation: s3_sync`" → call the broker tool `kvendra_aws` with the right args.
+   - "`kvendra.shell exec`" → call the broker tool `kvendra_shell` with `binary` + `argv` + `accept_destructive: true`.
+   - "`kvendra.git commit/push`" → call the broker tool `kvendra_git`.
    - `npm run build`, `cargo test`, etc. — Bash direct OK (no credentials).
 2. Pass the substituted command + args + the `vault_profile_required` profile_id.
 3. Capture exit code + stdout/stderr.
@@ -322,7 +334,8 @@ declared non-production environment (e.g. `staging`) leaves the REL
 2. **Ship** — publish the REL through the release manager; it is one `work`
    `release` call that takes over the open REL, links the members and moves
    it to `released`, then stamps the deploy:
-   `Skill(skill="kvendra-skills:release-manager", args="close <REL-id> --members <id>[,<id>...] --sha <SHA> --auto")`
+   run the skill `release-manager` with
+   `close <REL-id> --members <id>[,<id>...] --sha <SHA> --auto`, in this session (see **Delegation**)
    (leave out `--members` when the REL already has its members). Read its
    `RELEASE RESULT` block. `status: released` → the release is published by
    `work`, and the release manager stamped `deployed_sha`, `deployed_date`
@@ -382,7 +395,7 @@ Release handoff: component <CMP id> · SHA <SHA | unknown> · environment <envir
 
 - The skill is **idempotent** in spirit: re-running it after a failed step (after the user fixes the issue) should pick up correctly. The playbook's Pre-conditions section is checked at every invocation.
 - **Long-running waits (patient polling)**: when a step or post-condition waits on slow external convergence (CloudFormation `UPDATE_COMPLETE`, CloudFront invalidation `Completed`, DNS/cert propagation), do NOT abort early and do NOT busy-wait with tight sleeps. Poll the read-only status check with a sensible interval (≥30s, backing off), report each poll as one progress line, and respect the playbook's `estimated_duration_minutes` before suspecting failure. When the harness offers recurring scheduling (e.g. a `/loop` session or wake-up scheduling), prefer delegating the pacing to the harness over in-band sleeping — the deploy step is resumable per the idempotency note above.
-- The skill is **dual-mode**: works in cloud (tier:pro+, MCP `kvendra-cloud`) and local (tier:free, MCP Platform). The STD lookup uses the project's KB regardless.
-- The skill is **modeloagnostic**: no LLM-specific assumptions. Any LLM that Claude Code supports can run it.
+- The skill is **dual-mode**: works in cloud (tier:pro+, the Kvendra server: see the kb-server block) and local (tier:free, MCP Platform). The STD lookup uses the project's KB regardless.
+- The skill is **modeloagnostic**: no LLM-specific assumptions. Any model your client supports can run it.
 - The skill **does NOT publish** to public registries (`cargo publish`, `npm publish`, `pypi upload`) — those are explicit NO-GO per `STD-KVD-57DAE1` and require owner-only manual execution. <!-- lint-allow-tech -->
 

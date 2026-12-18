@@ -8,8 +8,8 @@
     {
       "name": "kvendra-skills",
       "source": "./plugins/kvendra-skills",
-      "description": "Orchestrators + subagents that drive the Kvendra hosted Knowledge engine (api.kvendra.cloud). 27 skills covering feature delivery, bug triage, incident response, release management, requirements analysis, planning, implementation, validation, regression, documentation, consultancy (/kvendra), CLAUDE.md lifecycle (onboard / sync), STD-driven generic deploy, release introspection (/version), and feedback notes to the Kvendra team (/k-notes).",
-      "version": "3.0.1",
+      "description": "Orchestrators + subagents that drive the Kvendra hosted Knowledge engine (api.kvendra.cloud), in the Agent Skills format (the same SKILL.md files work in Claude Code, Codex and Antigravity). 27 skills covering feature delivery, bug triage, incident response, release management, requirements analysis, planning, implementation, validation, regression, documentation, consultancy (/kvendra), CLAUDE.md lifecycle (onboard / sync), STD-driven generic deploy, release introspection (/version), and feedback notes to the Kvendra team (/k-notes). Local hooks are in the optional kvendra-guard plugin.",
+      "version": "4.0.0",
       "category": "knowledge-management",
       "tags": ["kvendra", "knowledge-base", "orchestration", "kb-engine"],
       "license": "MIT",
@@ -18,6 +18,21 @@
         "url": "https://kvendra.com"
       },
       "homepage": "https://github.com/KvendraAI/kvendra-skills",
+      "repository": "https://github.com/KvendraAI/kvendra-skills"
+    },
+    {
+      "name": "kvendra-guard",
+      "source": "./plugins/kvendra-guard",
+      "description": "Optional local brake for Claude Code users of the Kvendra broker and local vault: the Bash policy from .kvendra-protected, the vault-path deny, local-variable scans, session nudges and the communication Stop check. These hooks shipped inside kvendra-skills up to 3.x. A brake, not a control: the guarantees live in the broker and the engine.",
+      "version": "1.0.0",
+      "category": "security",
+      "tags": ["kvendra", "hooks", "guard", "claude-code"],
+      "license": "MIT",
+      "author": {
+        "name": "Kvendra",
+        "url": "https://kvendra.com"
+      },
+      "homepage": "https://github.com/KvendraAI/kvendra-skills/tree/main/plugins/kvendra-guard",
       "repository": "https://github.com/KvendraAI/kvendra-skills"
     },
     {

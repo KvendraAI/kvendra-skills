@@ -41,7 +41,17 @@ The `install` command:
   then use the plugin server, which carries that workspace), and
   `claude mcp add <name> https://api.kvendra.cloud/mcp` as `mcp__<name>__*`.
   The skills work with any of them: they call the engine tools by their
-  bare name, and the plugin hooks match any prefix.
+  bare name, and the kvendra-guard hooks match any prefix.
+
+Optional, the local hooks (Claude Code only), if you use the `kvendra`
+broker's local vault or a `.kvendra-protected` policy:
+
+```
+/plugin install kvendra-guard@kvendra-marketplace
+```
+
+kvendra-guard is a brake, not a control: the broker allowlists and the
+vault encryption protect your values with or without it.
 
 ## 3. First MCP request triggers OAuth
 
@@ -74,6 +84,79 @@ Run any of the heavy-help skills to sanity-check the wiring:
 
 If a call is refused because of your plan, jump back to step 1 (see
 <https://app.kvendra.cloud/docs/troubleshooting/#forbidden-tier>).
+
+## Upgrading to 4.0.0
+
+kvendra-skills 4.0.0 makes the skills client-neutral (Agent Skills format)
+and moves the hooks to the optional plugin `kvendra-guard` 1.0.0. To update,
+run `/plugin marketplace update kvendra-marketplace`, then `/exit` and
+`claude --resume`. What changes:
+
+- **The hooks are no longer in kvendra-skills.** If you use the local vault
+  or a `.kvendra-protected` policy, install them:
+  `/plugin install kvendra-guard@kvendra-marketplace`. An organization that
+  requires kvendra-skills must also add kvendra-guard as a required plugin
+  **before** it moves to 4.0.0; without it the sessions have no local brakes.
+  The broker allowlists and the vault encryption do not change.
+  `/kvendra-skills:env-check` reports a missing guard as a warning (check 8).
+- **Front-matter.** `user_invocable`, `args` and `writes_entity_types` moved
+  to `metadata.kvendra-invocation`, `metadata.kvendra-args` and
+  `metadata.kvendra-writes`; each skill has a `metadata.kvendra-tier`. The
+  27 skills and their `/kvendra-skills:<name>` commands keep their names.
+- **Forks**: the `kvendra:kb-server` block is v2 (no client prefix) and the
+  lint rejects v1.
+- **No new sign-in is expected.** The `kvendra-cloud` server keeps its name,
+  URL and `headersHelper`; `X-Kvendra-Client` is still sent.
+
+## Codex and Antigravity
+
+The skills are plain folders in the [Agent Skills](https://agentskills.io)
+format, one per skill: `plugins/kvendra-skills/skills/<name>/SKILL.md`. There
+is no build step: copy the folders you want, or point your client at them.
+
+- **Which skills.** Each `SKILL.md` carries `metadata.kvendra-tier`: take
+  every `core` skill; `optional` skills are recommended with small models;
+  `tooling` skills are for setting up and checking the environment, and
+  `env-check` and `version` declare `compatibility: Claude Code` (they read
+  Claude Code's own files).
+- **Where.** Codex reads user skills from `~/.codex/skills/<name>/` and
+  repository skills from the folder its documentation names
+  (<https://developers.openai.com/codex/skills>). Antigravity reads workspace
+  skills from `<workspace>/.agents/skills/<name>/` and global skills from the
+  folder its documentation names (<https://antigravity.google/docs/skills>).
+  These paths come from the clients' documentation and are **not verified
+  locally**; the documented global and repository paths have changed between
+  versions, so check the client's skills list after copying.
+- **The Kvendra server.** Connect `https://api.kvendra.cloud/mcp` as a remote
+  MCP server (see the README section *Use Kvendra from Codex or
+  Antigravity*), and generate the project's boot file (`AGENTS.md`) with the
+  Kvendra server's `boot_file` tool. The skills call the engine tools by their
+  bare name and work with whatever prefix the client adds.
+- **Client header (optional).** A client that supports static headers for an
+  MCP server may send `X-Kvendra-Client: <name>/<version>` (for example the
+  client's name and version) so the engine can tell the client and its
+  version. It is never required: the engine never blocks a call without it.
+- **Subagents.** The orchestrators (`bug`, `new-feature`) run their phases as
+  subagents with the client's own mechanism; without subagents, the agent
+  follows each phase's `SKILL.md` inline. A skill that runs another skill
+  names it as "the skill `<name>`" (see the `kvendra:delegation v2` block).
+- **Boot file.** The skills read `project_id` from the Kvendra boot file:
+  `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, whichever the client reads.
+- **kvendra-guard does not apply.** It is a set of Claude Code hooks. In Codex
+  and Antigravity use the client's own sandbox and approval settings.
+- **Known limits outside Claude Code.** A few lines stay Claude
+  Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
+  text follows it in the prompt anyway, so the skill still gets it); `k-notes`
+  mentions `/mcp` and the plugin's install paths; `sync-claudemd` mentions
+  `/plugin marketplace update` in its help text; `user-help` lists the skills
+  as slash commands and mentions `/mcp` and «restart Claude Code» (help text
+  only). `tests/agentskills/client-specific.tsv` lists these skills.
+- **Free tier: Claude Code only.** Without `boot_file` (free tier),
+  `onboard-project` (path A) and `sync-claudemd` (Steps 1-5) write `CLAUDE.md`
+  from the plugin's `CLAUDE.md.template`, so they work only in Claude Code. On
+  another client use Pro and above: `boot_file` writes that client's boot file
+  (`AGENTS.md` for Codex and Antigravity, `GEMINI.md`, or `CLAUDE.md`), and
+  `onboard-project` picks the client from the one it runs in (or asks).
 
 ## Upgrading to 3.0.0
 

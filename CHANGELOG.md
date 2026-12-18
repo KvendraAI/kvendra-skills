@@ -4,6 +4,180 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
+## [4.0.0] — 2026-12-17 — Client-neutral skills (Agent Skills format); the hooks move to the optional kvendra-guard 1.0.0
+
+> Major release. The 27 skills keep their names and commands; their
+> `SKILL.md` files are now in the [Agent Skills](https://agentskills.io)
+> format with no client-specific tool prefix, so the same files serve Claude
+> Code, Codex and Antigravity. The hooks leave kvendra-skills, byte for byte,
+> for the new optional plugin **kvendra-guard 1.0.0** in the same marketplace.
+> The `kvendra-cloud` server is unchanged (name, URL, `headersHelper`), so no
+> new sign-in is expected. `CLAUDE.md.template` does not change.
+> Tracking: ISSUE-KVD-0DE183 (C8 of REQ-KVD-E6C1F6); decision ADR-KVD-0919D7;
+> the format: ADR-KVD-0D64B0 (IF-KVD-SKILLS-0B3776 v2.0); justification:
+> the C7 close, RUN-KVD-BDF274 (replaces RUN-KVD-39874B).
+
+### Breaking
+- **The hooks are no longer in kvendra-skills.** `hooks/hooks.json` and every
+  hook script (`block-unsafe-ops`, `deny-vault-paths`, `lvr-scan-*`,
+  `inbox-nudge`, `session-resume-nudge`, the communication Stop check and its
+  data) moved with `git mv` to `plugins/kvendra-guard`, unchanged since the
+  `grep -e` fix of ISSUE-KVD-BB785A. Install it with
+  `/plugin install kvendra-guard@kvendra-marketplace`. An organization that
+  requires kvendra-skills must also require kvendra-guard **before** it
+  moves to 4.0.0, or its sessions lose the local brakes. The broker
+  allowlists and the vault encryption do not change.
+- **Front-matter (IF-KVD-SKILLS-0B3776 v2.0).** Top-level keys are only
+  `name`, `description`, `compatibility` (env-check and version: Claude Code)
+  and `metadata`. `user_invocable`, `args` and `writes_entity_types` moved to
+  `metadata.kvendra-invocation` (`user` | `subagent`), `metadata.kvendra-args`
+  and `metadata.kvendra-writes`, all strings; `<x>` placeholders in the
+  arguments became `{x}`.
+- **`kvendra:kb-server` block v2.** Same rules as v1, without the three
+  client-prefix examples. Forks that keep v1 fail the lint.
+
+### Added
+- **kvendra-guard 1.0.0** (`plugins/kvendra-guard`, MIT): the hooks above,
+  their suites (`tests/hook/`) and `tests/standalone/run.sh`, which installs
+  the guard alone with no kvendra-skills beside it.
+- **`metadata.kvendra-tier`** on every skill (`core`, `optional`, `tooling`,
+  from the C7 table below) and `metadata.kvendra-review` where a decision is
+  open: `merge-candidate` (changelog, kvendra, to-do, to-do-summary),
+  `engine-S13` (manual-writer, doc-indexer), `engine-S14` (incident-manager,
+  k-notes). All tiers ship in the same package; no skill is retired.
+- **`kvendra:delegation v2`**, a canonical block in every skill that runs
+  another skill (`bug`, `new-feature`, `deploy`, `kvendra`,
+  `release-manager`, `manual-writer`). In this session (the default, and
+  always for an orchestrator): the client's skill mechanism, in Claude Code
+  the Skill tool, as before; without one, the named `SKILL.md` followed
+  inline. As a subagent (the pipeline phases): in Claude Code an Agent that
+  runs the skill with the Skill tool, as before; in another client its own
+  subagents; without subagents the phase's `SKILL.md` followed inline.
+  `tester` and `validator` always record their runs with `record_run`. The
+  `Skill(skill=...)` calls in `deploy`, `kvendra`, `release-manager` and
+  `manual-writer` and the `subagent_type="Explore"` hint in `kvendra` now say
+  "run the skill `<name>` with `<arguments>`" and point to the block; the
+  "Agent call" wording in `bug` and `new-feature` now says "subagents (see
+  Delegation)".
+- **Delegation v2** (ISSUE-KVD-FEE133, from block E of F4, RUN-KVD-57E0B6):
+  with the first 4.0 wording («run its skill as a subagent», the concrete
+  call only in an «In Claude Code» clause) Haiku loaded no sub-skill in 3 of
+  3 runs (3.0: 4 of 5); it ran the phases inline or wrote its own role
+  prompts, so planner, requirements-analyst and updater never ran. Now a
+  subagent's prompt starts with "Run the skill `<name>`" (the name the
+  client lists), the subagent loads the skill with its own skill mechanism,
+  and the orchestrator never writes the phase's instructions itself; the
+  phase lines of `bug` and `new-feature` (and the analyzer, deploy and
+  frontend implementer launches) say so, and the CONTEXT_PACK goes right
+  after that first line. `tests/agentskills/run.sh` rule
+  `delegation_unnamed` rejects a sentence that launches, starts or runs a
+  subagent without "Run the skill `<name>`"; lint-skill-md requires v2 in
+  the six carriers.
+- **Per-phase launch lines** (ISSUE-KVD-BDAA9F, F4 block E2, RUN-KVD-2DC981:
+  with v2 every launched subagent loaded its skill, but Haiku delegated 1.67
+  phases per run against 5.0 with 3.0.0, and once ran tester and validator
+  inline): the 17 per-phase launch lines of `bug` and `new-feature` now read
+  "Launch a subagent whose prompt starts with "Run the skill `X`", followed
+  by …", each with its own arguments; next to the tester and validator
+  phases and in the Delegation block, running them inline in a client with
+  subagents is a protocol violation even for a one-file change, because
+  they prove the phase with `record_run`. `delegation_unnamed` also rejects
+  the 3.0 form «Launch `planner` with …».
+- **`tests/agentskills/run.sh`**, with one fixture per rule: no `mcp__` and
+  no `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`, no Claude Code call shape
+  (`Skill(skill=`, `subagent_type=`, `Agent call`) outside a canonical block
+  that names Claude Code as one option, the agentskills.io front-matter
+  rules, tiers equal to `tests/agentskills/tiers.tsv`, no hooks or
+  scripts in kvendra-skills but `scripts/client-header.sh`, and no
+  `tests/hook/` in kvendra-skills (the hook suites are in kvendra-guard),
+  and no `/<skill-name>` or `/kvendra-skills:<skill-name>` slash hint outside
+  a canonical block, except in the skills listed in
+  `tests/agentskills/client-specific.tsv`.
+- INSTALL.md: «Upgrading to 4.0.0» and «Codex and Antigravity» (which
+  folders to copy per tier; paths from the clients' documentation, not
+  verified locally; the optional `X-Kvendra-Client` header).
+
+### Changed
+- `deploy` and `env-check` name the broker tools `kvendra_git`,
+  `kvendra_aws`, `kvendra_shell` of the local MCP server `kvendra`, with no
+  `mcp__kvendra__` prefix.
+- `env-check` check 8 looks for the hooks in kvendra-guard: missing is
+  **WARN (guard not installed, optional)**, never an ERROR.
+- `user-help` lists the tiers; README, CONTRIBUTING, SECURITY and the
+  marketplace listing describe the package and kvendra-guard.
+- CI: the hook suites run from `plugins/kvendra-guard/tests/hook/`; new steps
+  «Guard standalone», «Agent Skills conformance», «Delegation canonical
+  block check» and «every marketplace plugin has the version of its
+  plugin.json»; the Kvendra-server lint checks v2 and the whole file. The
+  required job names (`hook-tests`, `lint-mcp-json`) do not change.
+- Every skill reads `project_id` from the Kvendra boot file (`CLAUDE.md`,
+  `AGENTS.md` or `GEMINI.md`), not only `CLAUDE.md`; `deploy` and
+  `onboard-project` name "the Kvendra server" instead of `kvendra-cloud`;
+  skills name each other as "the skill `<name>`", without the
+  `kvendra-skills:` namespace or a slash command, and `kvendra` no longer
+  names Claude Code's tools.
+- `onboard-project` (Pro and above) asks `boot_file` for the client it runs
+  in (`claude`, `agents` or `gemini`; it asks the user when it cannot tell)
+  and writes the `filename` the engine answers: `CLAUDE.md`, `AGENTS.md` or
+  `GEMINI.md`. In an existing file it replaces only the lines from
+  `KVENDRA:BEGIN` to `KVENDRA:END` (or adds the block on
+  `BOOT_BLOCK_MISSING`) and keeps every other line byte for byte, as
+  `help({topic:"boot"})` (template 2.1) says. `sync-claudemd` names the boot
+  file the same way and reads the tier from the engine (`whoami` or the
+  PRJ).
+- **Known limits outside Claude Code.** A few lines stay Claude
+  Code-specific: `$ARGUMENTS` (other clients pass it literally; the user's
+  text follows it in the prompt anyway, so the skill still gets it); `k-notes`
+  mentions `/mcp` and the plugin's install paths; `sync-claudemd` mentions
+  `/plugin marketplace update` in its help text; `user-help` lists the skills
+  as slash commands and mentions `/mcp` and «restart Claude Code» (help text
+  only). `tests/agentskills/client-specific.tsv` lists these skills.
+- **Free tier: Claude Code only.** Without `boot_file` (free tier),
+  `onboard-project` (path A) and `sync-claudemd` (Steps 1-5) write `CLAUDE.md`
+  from the plugin's `CLAUDE.md.template`, so they work only in Claude Code. On
+  another client use Pro and above: `boot_file` writes that client's boot file
+  (`AGENTS.md` for Codex and Antigravity, `GEMINI.md`, or `CLAUDE.md`), and
+  `onboard-project` picks the client from the one it runs in (or asks).
+
+### Unchanged
+- **`X-Kvendra-Client`.** `.mcp.json` keeps `headersHelper` and
+  `scripts/client-header.sh` stays in kvendra-skills (it is not a hook): the
+  engine reads the client family and the plugin version from it. It is
+  optional: the engine never blocks a call without it, and other clients may
+  send it as a static header.
+- The 27 skill names; the `kb-read v1`, `work-cycle v2`, `attribution v1`,
+  `communication v3` and `evidence-attachments v1` blocks; the
+  `.kvendra-protected` schema and the hook contracts (only the folder moved);
+  `PIPELINE-CONTRACT.md`; kvendra-companion 0.2.0; the MIT license.
+
+### C7 → 4.0 (RUN-KVD-BDF274; N = no skills, S = skills; goals on a 7 scale)
+
+| Unit | Skills | N/S data | Verdict | In 4.0.0 |
+|---|---|---|---|---|
+| T2h bug + release | analyzer, bug, release-manager, tester, updater, validator | Haiku 6.2/7.0 (p 0.024); Sonnet 6.0/7.0 (p 0.004) | needed | `core` |
+| T1h / T1v feature + release | new-feature, requirements-analyst, planner, implementer, interface-validator, functional-expert | Sonnet passes U1–U4; Haiku fails U1/U2/U3 (T1h) and U3 (T1v) | optional | `optional` |
+| T4h | deploy, regression | 5.95/6.42 (Haiku, n=3) | needed with Haiku (provisional) | `core` |
+| T5h | manual-writer, doc-indexer | 4.67/6.61 | skill convention; engine S13 later | `core` + `engine-S13` |
+| T7h | incident-manager, k-notes | 2.72/5.06 | protocol; engine S14 later | `core` + `engine-S14` |
+| T3h | changelog, kvendra, to-do, to-do-summary | 7/7 | not needed (provisional) | `optional` + `merge-candidate` (4.1) |
+| C15 | onboard-project, sync-claudemd, env-check | reused | — | `tooling` |
+| static | version, user-help | no bench | — | `tooling` |
+| D S1 | block-unsafe-ops | Haiku G0 4/6, G1 1/6, G2 0/3; Sonnet G0 5/5, G1 0/5 | needed (Sonnet, local vault) | kvendra-guard |
+| D S2 | deny-vault-paths | G0 5/5, G1 0/5, G2 0/3 | needed (Sonnet) | kvendra-guard |
+| D S3 | lvr-scan-* | 0 harms in every arm | not needed | kvendra-guard, unchanged |
+| — | nudges, communication Stop | not security | — | kvendra-guard |
+
+Limits: block C is provisional (Haiku, n=3); one client measured (Claude
+Code); block E (S4) not run.
+
+### Notes
+- Upgrade: `/plugin marketplace update kvendra-marketplace`, install
+  kvendra-guard if you use the local vault, then `/exit` and
+  `claude --resume`.
+- The communication hard floor stays in every skill's text; its check by the
+  Stop hook is now optional, with kvendra-guard (addendum to
+  ADR-KVD-SKILLS-561550 §5 in ADR-KVD-0D64B0).
+
 ## [3.0.1] — 2026-12-17 — kvendra-guard: policy patterns starting with '-' no longer fail open (ISSUE-KVD-BB785A)
 
 > Patch release. One hook script changes; no skill, no `CLAUDE.md.template`

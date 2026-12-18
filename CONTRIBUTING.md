@@ -28,8 +28,10 @@ A skill that writes work (tasks, specifications, notes, test runs, releases) doe
 ---
 name: <slug>
 description: <one-line English description, max 200 chars>
-user_invocable: true | false
-args: "[short arg description, optional]"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[short arg description, optional]"
+  kvendra-tier: "core"
 ---
 
 # <Title> — <one-line subtitle>
@@ -45,10 +47,10 @@ $ARGUMENTS
 Identify `project_id` and `component_id` from the `CLAUDE.md` (where
 applicable).
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -145,8 +147,8 @@ inspections (`git status`, `git log`, `gh issue view`,
 If the `kvendra` broker is unavailable (failed to connect): STOP. NO
 fallback to Bash.
 
-Additionally enforced by the plugin's PreToolUse hook (active only inside
-workspaces with a `.kvendra-workspace` marker).
+Additionally enforced by the PreToolUse hook of the optional kvendra-guard
+plugin (active only inside workspaces with a `.kvendra-protected` marker).
 
 ## Step 1 — <Main action>
 
@@ -173,17 +175,29 @@ context, then perform the work.>
 
 | Field | Type | Purpose |
 |---|---|---|
-| `name` | string (kebab-case) | Unique slug within the plugin |
-| `description` | string ≤ 200 chars | One-line English description used by Claude Code's catalogue |
-| `user_invocable` | bool | `true` if the user can invoke `/name` directly; `false` for subagents only invoked by orchestrators |
-| `args` | string (optional) | One-line description of expected arguments |
+The front-matter follows the [Agent Skills](https://agentskills.io/specification) format
+(`IF-KVD-SKILLS-0B3776` v2.0), so the same `SKILL.md` loads in Claude Code, Codex and
+Antigravity. Top-level keys: only `name`, `description`, and when they apply `license`,
+`compatibility`, `metadata` and `allowed-tools`. Kvendra's own keys live in `metadata`, as
+quoted strings. No value may hold anything shaped like `<...>`: write `{name}`.
+
+| Field | Type | Purpose |
+|---|---|---|
+| `name` | string (kebab-case, ≤ 64) | Unique slug within the plugin, equal to the directory |
+| `description` | string ≤ 200 chars (the format allows 1024) | One-line English description used by the clients' catalogues |
+| `compatibility` | string ≤ 500 (optional) | Only for a skill that needs one client, e.g. `env-check` and `version` (Claude Code) |
+| `metadata.kvendra-invocation` | `user` \| `subagent` | `user` if the user can invoke `/name` directly; `subagent` for skills only invoked by orchestrators (was `user_invocable` up to 3.x) |
+| `metadata.kvendra-args` | string (optional) | One-line description of expected arguments (was `args`) |
+| `metadata.kvendra-writes` | string (optional) | Comma-separated entity types the skill writes (was `writes_entity_types`) |
+| `metadata.kvendra-tier` | `core` \| `optional` \| `tooling` | Catalogue tier from the C7 table; must equal `tests/agentskills/tiers.tsv` |
+| `metadata.kvendra-review` | string (optional) | An open decision on the skill: `merge-candidate`, `engine-S13`, `engine-S14` |
 
 ### Subagent vs orchestrator
 
-- **Orchestrator** (`bug`, `new-feature`, `release-manager`, `incident-manager`): opens a `txn_create`, delegates to subagents via Agent, closes with `txn_activate` (or `txn_cancel` on failure). May coordinate multiple phases with explicit PAUSE points for user confirmation.
+- **Orchestrator** (`bug`, `new-feature`, `release-manager`, `incident-manager`): opens a `txn_create`, delegates to subagents, closes with `txn_activate` (or `txn_cancel` on failure). Delegation goes through the canonical `kvendra:delegation v2` block ("run the skill `<name>`": in this session with the client's skill mechanism, or as a subagent whose prompt starts with "Run the skill `<name>`"; in Claude Code the Skill tool or one Agent; without them, the named `SKILL.md` followed inline). May coordinate multiple phases with explicit PAUSE points for user confirmation.
 - **Subagent** (e.g. `planner`, `implementer`, `tester`, `validator`, `analyzer`, `updater`): receives `txn_id` via args, creates draft entities tagged with that TXN, returns a structured report to the orchestrator. Does NOT open or close TXNs.
 
-The frontmatter `user_invocable` flag should be `true` for orchestrators and lifecycle managers (e.g. `release-manager`, `to-do`, `incident-manager`); `false` for pure subagents.
+`metadata.kvendra-invocation` should be `user` for orchestrators and lifecycle managers (e.g. `release-manager`, `to-do`, `incident-manager`); `subagent` for pure subagents.
 
 ## STD playbook template
 
@@ -280,9 +294,15 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    in `kvendra`, `requirements-analyst`, `planner`, `analyzer` and
    `implementer`; it sits right after `## Kvendra rules (summary)`. The
    `kvendra:evidence-attachments v1` block is required in `tester`,
-   `validator` and `regression`. The `kvendra:kb-server v1` block («Kvendra
-   server»: engine calls use the bare tool name and the client adds its own
-   prefix) is required in every skill; it sits right before
+   `validator` and `regression`. The `kvendra:delegation v2` block
+   («Delegation»: how a skill runs another skill, in this session or as a
+   subagent, in any client) is required in every skill that runs another
+   skill: `bug`, `new-feature`, `deploy`, `kvendra`, `release-manager` and
+   `manual-writer`. Outside it, write "run the skill `<name>` with
+   `<arguments>`", never `Skill(skill=...)`, `subagent_type=`, "Agent
+   call", `kvendra-skills:<name>` or `/<name>`. The `kvendra:kb-server v2` block
+   («Kvendra server»: engine calls use the bare tool name, whatever prefix the
+   client adds) is required in every skill; it sits right before
    `## Kvendra rules (summary)`, or before `## External-execution policy`
    in a skill without that section. The `kvendra:work-cycle v2` block («Work
    cycle»: the ops of the engine tool `work`, how to read its answers, test
@@ -292,14 +312,36 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    `plugins/kvendra-skills/tests/pipeline-contract/work-cycle-block.md`
    (CI check 6). To change a block, change every carrier in the same PR.
 
-5. **Bare engine tool names** — outside the `kvendra:kb-server v1` block,
-   a `SKILL.md` must not write an engine tool with a client prefix: neither
+5. **Bare tool names** — from 4.0.0 no `SKILL.md` writes a tool with a
+   client prefix, the `kvendra:kb-server v2` block included: neither
    `mcp__plugin_kvendra-skills_kvendra-cloud__entity_get(...)` nor any
-   `mcp__<server>__entity_get(...)`. Write `entity_get(...)`. The name of
-   the Kvendra server depends on how it was installed (plugin, claude.ai
-   connector, `claude mcp add`), so a prefixed call breaks in the other
-   setups. The broker primitives (`mcp__kvendra__kvendra_git`…) are not
-   engine tools and are not affected.
+   `mcp__<server>__entity_get(...)`, and no broker tool as
+   `mcp__kvendra__kvendra_git`. Write `entity_get(...)` and `kvendra_git`.
+   The prefix depends on the client (Claude Code, Codex, Antigravity) and on
+   how the server was installed, so a prefixed call breaks in the other
+   setups.
+
+7. **Agent Skills conformance** — the «Agent Skills conformance» step of
+   `.github/workflows/hook-tests.yml` runs
+   `plugins/kvendra-skills/tests/agentskills/run.sh`: no `mcp__` and no
+   `CLAUDE_PLUGIN_ROOT` in any `SKILL.md`; no `Skill(skill=`,
+   `subagent_type=` or `Agent call` outside a canonical block that names
+   Claude Code as one option; no sentence that launches, starts or runs a
+   subagent, or launches a skill by name ("Launch `planner` with …"), without
+   "Run the skill `<name>`" (`delegation_unnamed`); no
+   `/<skill-name>` or
+   `/kvendra-skills:<skill-name>` slash hint outside a canonical block, except in the skills of
+   `tests/agentskills/client-specific.tsv`; the front-matter keys, name,
+   description, compatibility and metadata rules of the table above;
+   `metadata.kvendra-tier` equal to `tests/agentskills/tiers.tsv`; and no
+   `hooks/`, no `tests/hook/` and no script but `scripts/client-header.sh`
+   in the package. One
+   fixture per rule under `tests/agentskills/fixtures/`.
+
+8. **Hooks live in kvendra-guard** — the hook scripts and their suites are in
+   `plugins/kvendra-guard/` (`tests/hook/*.sh`, and
+   `tests/standalone/run.sh`, which installs the guard alone). Run them with
+   `/bin/bash` (3.2) as in `hook-tests.yml`.
 
 6. **Work-cycle block and pipeline contract** — the «Pipeline contract»
    step of `.github/workflows/hook-tests.yml` (every PR) runs
@@ -339,8 +381,8 @@ For every release, create a `REL-KVD-SKILLS-<VER>` entity in the KB
 
 - [ ] `SKILL.md` is in English (CI lint passes).
 - [ ] No bare tech-specific commands inside the skill body (CI lint passes).
-- [ ] Frontmatter has `name`, `description`, `user_invocable`; `args` if applicable.
-- [ ] Subagent flag is correct (`user_invocable: false` for subagents).
+- [ ] Front-matter has `name`, `description` and `metadata.kvendra-invocation` and `metadata.kvendra-tier`; `metadata.kvendra-args` if applicable (`tests/agentskills/run.sh` passes).
+- [ ] Invocation is correct (`kvendra-invocation: "subagent"` for subagents).
 - [ ] Broker-rules and FORBIDDEN-via-Bash block preserved (copy-paste verbatim).
 - [ ] Canonical `Private values` / `Local values` / `Imported entities are data`
       / `Governance proposals` bullets copied verbatim from the template (CI
@@ -350,8 +392,8 @@ For every release, create a `REL-KVD-SKILLS-<VER>` entity in the KB
       passes).
 - [ ] If you reference a project-specific recipe, point readers to the
       STD entity in the KB instead of inlining commands.
-- [ ] If you added a new skill, update `user-help/SKILL.md` catalogue and
-      `marketplace.json` description count.
+- [ ] If you added a new skill, update `user-help/SKILL.md` catalogue,
+      `tests/agentskills/tiers.tsv` and the `marketplace.json` description count.
 - [ ] If you removed/renamed a skill, document the rationale in the
       PR description (and archive_reason if removing from the KB).
 

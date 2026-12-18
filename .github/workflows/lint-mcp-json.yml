@@ -12,6 +12,7 @@ on:
       - 'plugins/kvendra-skills/.claude-plugin/plugin.json'
       - '.claude-plugin/marketplace.json'
       - 'plugins/kvendra-skills/scripts/client-header.sh'
+      - 'plugins/kvendra-guard/.claude-plugin/plugin.json'
 
 jobs:
   mcp-json-url:
@@ -161,3 +162,40 @@ jobs:
 
           [[ $fail -eq 0 ]] || exit 1
           echo "client header check passed: headersHelper '$hh' prints $out (plugin $pv, marketplace $mv)"
+
+      - name: every marketplace plugin has the version of its plugin.json
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # kvendra-skills 4.0.0 (ISSUE-KVD-0DE183) adds kvendra-guard to the marketplace.
+          # Each entry's version must equal the version in its own plugin.json, and be
+          # x.y.z, so the catalogue never offers a version the package does not carry.
+          mk=.claude-plugin/marketplace.json
+          fail=0
+          for name in $(jq -r '.plugins[].name' "$mk"); do
+            src=$(jq -r --arg n "$name" '.plugins[] | select(.name==$n) | .source' "$mk")
+            pj="${src#./}/.claude-plugin/plugin.json"
+            mv=$(jq -r --arg n "$name" '.plugins[] | select(.name==$n) | .version' "$mk")
+            if [[ ! -f "$pj" ]]; then
+              echo "::error file=$mk::$name: $pj is missing."; fail=1; continue
+            fi
+            pv=$(jq -r '.version // empty' "$pj")
+            pn=$(jq -r '.name // empty' "$pj")
+            if [[ "$pn" != "$name" ]]; then
+              echo "::error file=$pj::name '$pn' differs from the marketplace entry '$name'."; fail=1
+            fi
+            if [[ ! "$pv" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "::error file=$pj::version '$pv' is not x.y.z."; fail=1
+            fi
+            if [[ "$pv" != "$mv" ]]; then
+              echo "::error file=$mk::$name version '$mv' differs from $pj '$pv'."; fail=1
+            fi
+            echo "$name: plugin.json $pv, marketplace $mv"
+          done
+          for required in kvendra-skills kvendra-guard; do
+            jq -e --arg n "$required" '.plugins[] | select(.name==$n)' "$mk" >/dev/null || {
+              echo "::error file=$mk::the marketplace has no $required entry."; fail=1; }
+          done
+          [[ $fail -eq 0 ]] || exit 1
+          echo "marketplace versions check passed"
