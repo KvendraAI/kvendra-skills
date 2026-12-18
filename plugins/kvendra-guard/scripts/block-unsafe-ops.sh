@@ -40,8 +40,10 @@
 #   v1.2.0-alpha.2.
 #
 # Built-in rule (REQ-KVD-11F906 RF-SK-4, before any policy/marker lookup):
-#   a Bash command naming the vault directory (`~/.kvendra`, `…/.kvendra/…`,
-#   case-insensitive) → exit 2. Textual brake, not a control.
+#   a Bash command that mentions a `.kvendra` path component → exit 2, unless
+#   every mention is a plain relative path outside the home's reach or an
+#   absolute path outside the home (fail-closed, ISSUE-KVD-BECAD8). Textual
+#   brake, not a control.
 #
 # Fail-safe:
 #   - stdin malformed / `tool_name` != Bash / no marker found → exit 0.
@@ -77,14 +79,267 @@ CWD="$(printf '%s' "$INPUT" | jq -r '.cwd // empty')"
 [[ -z "$CWD" ]] && CWD="$PWD"
 
 # Built-in rule (REQ-KVD-11F906 RF-SK-4): Bash never touches the local vault
-# directory (`~/.kvendra`, `$HOME/.kvendra`, any `…/.kvendra/…` component).
-# Independent of the policy and of the marker, so it applies everywhere.
-# Textual, so a brake and not a control (STD-KVD-D31D54): the vault's
-# encryption and the broker protect the values. `.kvendra-protected` /
-# `.kvendra-workspace` markers and the `kvendra` binary are not matched.
-VAULT_RE='(^|[^A-Za-z0-9_.-])\.kvendra($|/|[[:space:]"'"'"';|&)<>`])'
+# directory. Independent of the policy and of the marker, so it applies
+# everywhere. Textual, so a brake and not a control (STD-KVD-D31D54): the
+# vault's encryption and the broker protect the values.
+#
+# Fail-closed (ISSUE-KVD-BECAD8). A command that mentions a `.kvendra` path
+# component (case-insensitive; `.kvendra-protected`, `.kvendra-workspace` and
+# `aws.kvendra.x` are not mentions) is blocked UNLESS every mention is safe:
+#   (a) a plain relative path (`.kvendra`, `./.kvendra/x`, `repo/.kvendra`):
+#       segments of [A-Za-z0-9._-], no `.` or `..` segment after a leading
+#       `./`, no quote; the cwd and the directory that holds the mention are
+#       not the home, an ancestor of it, or a directory beside a home (its
+#       parent is an ancestor of the home, or /Users or /home);
+#   (b) an absolute path with no `.` or `..` segment and no `//`, not under
+#       the home and not the home, an ancestor or a directory beside a home
+#       (`/Users/x/.kvendra` stays blocked). Quotes around it are allowed.
+# Whatever the mentions, the command is blocked when it has an expansion the
+# hook cannot resolve (`$`, backtick, `~`, backslash), a directory change or
+# a nested shell (`cd`, `pushd`, `popd`, `eval`, `exec`, `ln`, `chroot`,
+# `sudo`, `su`, `sh -c`…, `-C<dir>`, `--chdir`, `--git-dir`, `--work-tree`…),
+# or a word that is `/`, the home or an ancestor of it (`find / -name
+# .kvendra`), a glob over an absolute path, or a `..` segment. Existing
+# directories and symlinks are resolved with `cd -P`, and compared by identity
+# (`-ef`) with the home and its ancestors, so aliases of the home
+# (`/System/Volumes/Data/Users/x`, `/proc/self/root/home/x`) are caught; those
+# alias prefixes, `/dev/fd` and a first segment that starts with `.` (`/.vol`,
+# `/.nofollow`) are blocked outright. Constructs the hook cannot follow are
+# blocked too: `xargs`, `find -exec`/`-execdir`/`-ok`/`-okdir`, `chdir`,
+# `source` or `.`, heredocs and herestrings, and interpreters (perl, python,
+# ruby, node, php, awk, tcsh, csh, busybox, osascript…). A non-ASCII
+# character right before `vendra` (the Kelvin sign K, which APFS folds to k)
+# is blocked. `$KVENDRA_HOME`, when set, is blocked by value and by name.
+# Where the rule cannot tell, it blocks.
+VAULT_HIT=0
+VAULT_WHY=""
+# The helpers return in VR_R, without command substitution (no fork per call).
+vr_trim() { # an absolute path without trailing slashes; "" → "/"
+  VR_R="$1"
+  while [[ "$VR_R" == */ ]]; do VR_R="${VR_R%/}"; done
+  [[ -z "$VR_R" ]] && VR_R="/"
+  return 0
+}
+vr_parent() { VR_R="${1%/*}"; [[ -z "$VR_R" ]] && VR_R="/"; return 0; }
+VR_OLDPWD="$PWD"
+vr_phys() { # the physical path of an existing directory, else ""
+  VR_R=""
+  if [[ -d "$1" ]] && cd -P -- "$1" 2>/dev/null; then
+    VR_R="$PWD"
+    while [[ "$VR_R" == //* ]]; do VR_R="${VR_R#/}"; done
+    cd -- "$VR_OLDPWD" 2>/dev/null || true
+  fi
+  return 0
+}
+vr_in() { # <needle> <items...>
+  local n="$1" x; shift
+  for x in "$@"; do [[ "$n" == "$x" ]] && return 0; done
+  return 1
+}
+vr_under() { # <path> <bases...>: the path is a base or below one
+  local p="$1" b; shift
+  for b in "$@"; do
+    [[ "$b" == "/" || "$p" == "$b" || "$p" == "$b/"* ]] && return 0
+  done
+  return 1
+}
+vr_same() { # <path> <items...>: the path exists and is the same file as one item
+  local p="$1" x; shift
+  [[ -e "$p" ]] || return 1
+  for x in "$@"; do [[ -e "$x" && "$p" -ef "$x" ]] && return 0; done
+  return 1
+}
+vr_prefix_is_home() { # <abs path>: the path or an existing prefix of it is the home
+  local q="$1"
+  while :; do
+    vr_same "$q" "${VR_HOMES[@]}" && return 0
+    [[ "$q" == "/" ]] && return 1
+    vr_parent "$q"; q="$VR_R"
+  done
+}
+VR_HOMES=(); VR_ANCS=(/Users /home); VR_VAULTS=()
+vr_add_home() {
+  local h a
+  vr_trim "$1"; h="$VR_R"
+  VR_HOMES+=("$h"); VR_VAULTS+=("${h%/}/.kvendra")
+  a="$h"
+  while [[ "$a" != "/" ]]; do
+    vr_parent "$a"; a="$VR_R"
+    VR_ANCS+=("$a")
+  done
+}
+vr_homelike() { # <abs dir>: the home, an ancestor of it, or a directory beside a home
+  vr_in "$1" "${VR_HOMES[@]}" && return 0
+  vr_in "$1" "${VR_ANCS[@]}" && return 0
+  vr_same "$1" "${VR_HOMES[@]}" "${VR_ANCS[@]}" && return 0
+  vr_parent "$1"
+  vr_in "$VR_R" "${VR_ANCS[@]}" && return 0
+  vr_same "$VR_R" "${VR_ANCS[@]}" && return 0
+  return 1
+}
+vr_unsafe_dir() { # <abs dir> <a|b>: also checks its physical path and its .kvendra
+  local d="$1" ph
+  vr_homelike "$d" && return 0
+  [[ "$2" == b ]] && vr_under "$d" "${VR_HOMES[@]}" && return 0
+  [[ "$2" == b ]] && vr_prefix_is_home "$d" && return 0
+  vr_phys "$d"; ph="$VR_R"
+  if [[ -n "$ph" ]]; then
+    vr_homelike "$ph" && return 0
+    [[ "$2" == b ]] && vr_under "$ph" "${VR_HOMES[@]}" && return 0
+  fi
+  vr_phys "${d%/}/.kvendra"; ph="$VR_R"
+  [[ -n "$ph" ]] && vr_under "$ph" "${VR_VAULTS[@]}" && return 0
+  vr_same "${d%/}/.kvendra" "${VR_VAULTS[@]}" && return 0
+  return 1
+}
+vr_block() { VAULT_HIT=1; VAULT_WHY="$1"; }
+
 shopt -s nocasematch
-VAULT_HIT=0; [[ "$COMMAND" =~ $VAULT_RE ]] && VAULT_HIT=1
+# $KVENDRA_HOME, by value (lexical and physical) and by name.
+VR_KH=""
+case "${KVENDRA_HOME:-}" in
+  "~")   VR_KH="${HOME:-}" ;;
+  "~/"*) VR_KH="${HOME:-}/${KVENDRA_HOME#\~/}" ;;
+  /*)    VR_KH="$KVENDRA_HOME" ;;
+esac
+if [[ -n "$VR_KH" ]]; then
+  vr_trim "$VR_KH"; VR_KH="$VR_R"
+  vr_phys "$VR_KH"; VR_KHP="$VR_R"
+  if [[ "$VR_KH" != "/" && "$COMMAND" == *"$VR_KH"* ]] || \
+     [[ -n "$VR_KHP" && "$VR_KHP" != "/" && "$COMMAND" == *"$VR_KHP"* ]]; then
+    vr_block "names KVENDRA_HOME"
+  fi
+  VR_VAULTS+=("$VR_KH")
+  [[ -n "$VR_KHP" ]] && VR_VAULTS+=("$VR_KHP")
+fi
+[[ "$COMMAND" == *KVENDRA_HOME* ]] && vr_block "names KVENDRA_HOME"
+
+# A non-ASCII character right before `vendra` (the Kelvin sign K folds to k
+# on APFS). Checked byte-wise in the C locale, then the locale is restored.
+VR_LC_SET="${LC_ALL+x}"; VR_LC="${LC_ALL-}"
+LC_ALL=C
+VR_NONASCII_RE=$'[\x80-\xff][vV][eE][nN][dD][rR][aA]'
+[[ "$COMMAND" =~ $VR_NONASCII_RE ]] && vr_block "non-ASCII character before vendra"
+if [[ -n "$VR_LC_SET" ]]; then LC_ALL="$VR_LC"; else unset LC_ALL; fi
+
+# Every `.kvendra` path component: not preceded or followed by [A-Za-z0-9_.-].
+VR_PAT='.[kK][vV][eE][nN][dD][rR][aA]'
+VR_POS=()
+vr_rest="$COMMAND"; vr_off=0
+while [[ "$vr_rest" == *$VR_PAT* ]]; do
+  vr_head="${vr_rest%%$VR_PAT*}"
+  vr_p=$(( vr_off + ${#vr_head} ))
+  vr_prev=""
+  if (( vr_p > 0 )); then vr_prev="${COMMAND:$((vr_p - 1)):1}"; fi
+  vr_next="${COMMAND:$((vr_p + 8)):1}"
+  if [[ ! "$vr_prev" =~ [A-Za-z0-9_.-] && ! "$vr_next" =~ [A-Za-z0-9_.-] ]]; then
+    VR_POS+=("$vr_p")
+  fi
+  vr_off=$(( vr_p + 8 )); vr_rest="${COMMAND:$vr_off}"
+done
+
+if [[ $VAULT_HIT -eq 0 && ${#VR_POS[@]} -gt 0 ]]; then
+  if [[ -z "${HOME:-}" || "${HOME:0:1}" != "/" ]]; then vr_block "no absolute HOME"; fi
+  if [[ $VAULT_HIT -eq 0 ]]; then
+    vr_add_home "$HOME"
+    vr_phys "$HOME"; VR_HP="$VR_R"
+    vr_trim "$HOME"
+    [[ -n "$VR_HP" && "$VR_HP" != "$VR_R" ]] && vr_add_home "$VR_HP"
+    case "$COMMAND" in
+      *'$'*|*'`'*|*'~'*|*'\'*) vr_block "expansion or escape" ;;
+    esac
+  fi
+  VR_CHDIR_RE='(^|[^A-Za-z0-9_.-])(cd|pushd|popd|chdir|eval|exec|source|ln|chroot|sudo|su|doas|runuser|xargs|parallel|watch|sh|bash|zsh|dash|ksh|fish|tcsh|csh|busybox|perl|python[0-9.]*|ruby|node|nodejs|deno|bun|php|awk|gawk|mawk|nawk|osascript|lua|tclsh|expect)($|[^A-Za-z0-9_.-])'
+  VR_FINDEXEC_RE='(^|[[:space:]])-(exec|execdir|ok|okdir)($|[[:space:]])'
+  VR_DOTCMD_RE=$'(^|[;&|(\n])[[:space:]]*\\.[[:space:]]'
+  VR_ALIAS_RE='/system/volumes/data|/proc/[^/[:space:]]*/(root|cwd|fd)|/dev/fd($|/)|(^|[^A-Za-z0-9_.-])/\.[^/[:space:]]'
+  VR_LONGDIR_RE='(^|[[:space:]])--(chdir|directory|cwd|git-dir|work-tree|prefix)([=[:space:]]|$)'
+  if [[ $VAULT_HIT -eq 0 ]]; then
+    if [[ "$COMMAND" =~ $VR_CHDIR_RE || "$COMMAND" =~ $VR_LONGDIR_RE ]]; then
+      vr_block "directory change, nested shell or interpreter"
+    fi
+    [[ "$COMMAND" =~ $VR_FINDEXEC_RE ]] && vr_block "find -exec or -execdir"
+    [[ "$COMMAND" =~ $VR_DOTCMD_RE ]] && vr_block "source with ."
+    [[ "$COMMAND" == *'<<'* ]] && vr_block "heredoc or herestring"
+    [[ "$COMMAND" =~ $VR_ALIAS_RE ]] && vr_block "alias of the file system root"
+    shopt -u nocasematch
+    [[ "$COMMAND" =~ (^|[[:space:]])-[A-Za-z]*C ]] && vr_block "directory option -C"
+    shopt -s nocasematch
+  fi
+  # Words that name /, the home or an ancestor of it, a glob over an absolute
+  # path, or a `..` segment.
+  if [[ $VAULT_HIT -eq 0 ]]; then
+    vr_words="${COMMAND//[;|&<>()]/ }"
+    set -f
+    for vr_t in $vr_words; do
+      vr_t="${vr_t//\"/}"; vr_t="${vr_t//\'/}"
+      case "$vr_t" in -*) [[ "$vr_t" == *=* ]] || continue ;; esac
+      [[ "$vr_t" == *=* ]] && vr_t="${vr_t#*=}"
+      [[ -z "$vr_t" ]] && continue
+      if [[ "$vr_t" == /* ]]; then
+        case "$vr_t" in
+          *//*|*/./*|*/../*|*/.|*/..) vr_block "dot segment or // in $vr_t"; break ;;
+          *[\*\?\[\]\{\}]*) vr_block "glob over an absolute path"; break ;;
+        esac
+        vr_d="$vr_t"
+      else
+        case "/$vr_t/" in */../*) vr_block "parent segment in $vr_t"; break ;; esac
+        vr_d="${CWD%/}/$vr_t"
+      fi
+      vr_trim "$vr_d"; vr_dt="$VR_R"
+      if vr_in "$vr_dt" "${VR_HOMES[@]}" || vr_in "$vr_dt" "${VR_ANCS[@]}"; then
+        vr_block "names the home or an ancestor"; break
+      fi
+      # Symlinks and aliases (`/System/Volumes/Data/Users/x`): by identity.
+      if vr_same "$vr_d" "${VR_HOMES[@]}" "${VR_ANCS[@]}"; then
+        vr_block "same file as the home or an ancestor"; break
+      fi
+    done
+    set +f
+  fi
+  # Each mention must be form (a) or (b).
+  if [[ $VAULT_HIT -eq 0 ]]; then
+    for vr_p in "${VR_POS[@]}"; do
+      vr_i=$(( vr_p - 1 ))
+      while (( vr_i >= 0 )); do
+        case "${COMMAND:$vr_i:1}" in [[:space:]]|';'|'|'|'&'|'<'|'>'|'('|')') break ;; esac
+        vr_i=$(( vr_i - 1 ))
+      done
+      vr_s=$(( vr_i + 1 ))
+      vr_x="${COMMAND:$vr_s:$((vr_p - vr_s))}"
+      vr_xs="${vr_x//\"/}"; vr_xs="${vr_xs//\'/}"
+      vr_b="${COMMAND:0:$vr_p}"; vr_dq="${vr_b//[^\"]/}"; vr_sq="${vr_b//[^\']/}"
+      vr_b="${COMMAND:0:$vr_s}"; vr_dq0="${vr_b//[^\"]/}"; vr_sq0="${vr_b//[^\']/}"
+      if [[ "$vr_x" != "$vr_xs" ]]; then
+        # Quotes are allowed only around an absolute path whose word starts
+        # with an opening quote.
+        if [[ "$vr_xs" != /* || ( "${vr_x:0:1}" != '"' && "${vr_x:0:1}" != "'" ) ]] || \
+           (( ${#vr_dq0} % 2 == 1 || ${#vr_sq0} % 2 == 1 )); then
+          vr_block "quoted mention"; break
+        fi
+      elif (( ${#vr_dq} % 2 == 1 || ${#vr_sq} % 2 == 1 )); then
+        vr_block "mention inside a quoted string"; break
+      fi
+      if [[ "$vr_xs" == /* ]]; then
+        # (b) absolute; `.`, `..` and `//` were refused with the words above.
+        if [[ ! "$vr_xs" =~ ^/([A-Za-z0-9._+@,=-]+/)*$ ]]; then vr_block "absolute path form"; break; fi
+        vr_trim "$vr_xs"
+        if vr_unsafe_dir "$VR_R" b; then vr_block "absolute path in or beside a home"; break; fi
+      else
+        # (a) plain relative.
+        if [[ ! "$vr_xs" =~ ^([A-Za-z0-9._-]+/)*$ ]]; then vr_block "relative path form"; break; fi
+        vr_x2="$vr_xs"
+        while [[ "$vr_x2" == ./* ]]; do vr_x2="${vr_x2#./}"; done
+        case "/$vr_x2" in */./*|*/../*) vr_block "dot segment"; break ;; esac
+        if [[ "${CWD:0:1}" != "/" ]]; then vr_block "relative cwd"; break; fi
+        vr_trim "$CWD"
+        if vr_unsafe_dir "$VR_R" a; then vr_block "cwd in or beside a home"; break; fi
+        vr_trim "${CWD%/}/$vr_x2"
+        if vr_unsafe_dir "$VR_R" a; then vr_block "relative path in or beside a home"; break; fi
+      fi
+    done
+  fi
+fi
 shopt -u nocasematch
 if [[ $VAULT_HIT -eq 1 ]]; then
   printf '%s\n' \
@@ -92,6 +347,7 @@ if [[ $VAULT_HIT -eq 1 ]]; then
     "Para ver un allowlist usa \`kvendra secret show-allowlist <profile_id>\` (CLI ≥ 0.7.0)." \
     "" \
     "Command: ${COMMAND}" \
+    "Rule: ${VAULT_WHY}" \
     "" \
     "This rule is a local brake, not a control: the protection of the values is" \
     "the vault's encryption and the broker." >&2

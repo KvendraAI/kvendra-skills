@@ -1,0 +1,29 @@
+{
+  "_comment": "ISSUE-KVD-BECAD8: the safe forms pass the fail-closed RF-SK-4 rule. (a) a plain relative .kvendra from a project cwd (a temporary directory: not the home, not an ancestor of it, not beside a home) with no directory change in the command; (b) an absolute .kvendra outside the home, beside no home, with no . or .. segment and no //. Same operations as builtin-vault-path: cat, ls, cp, find, grep, rsync, tar and redirections. Fails if the rule goes back to matching any .kvendra component.",
+  "tool_name": "Bash",
+  "command": "ls .kvendra",
+  "expected_exit": 0,
+  "extra_cases": [
+    { "command": "cat ./.kvendra/x", "expected_exit": 0 },
+    { "command": "ls /tmp/other/.kvendra", "expected_exit": 0 },
+    { "command": "cat repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "ls -la .kvendra/", "expected_exit": 0 },
+    { "command": "ls .KVENDRA", "expected_exit": 0 },
+    { "command": "ls .hidden/.kvendra a.b/.kvendra", "expected_exit": 0 },
+    { "command": "cp -r .kvendra /tmp/x", "expected_exit": 0 },
+    { "command": "cp /tmp/other/.kvendra/x repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "find . -name .kvendra", "expected_exit": 0 },
+    { "command": "find /tmp/other/.kvendra -type f", "expected_exit": 0 },
+    { "command": "find /tmp/other -name .kvendra", "expected_exit": 0 },
+    { "command": "grep -r token .kvendra", "expected_exit": 0 },
+    { "command": "grep -r token repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "rsync -a .kvendra/ /tmp/other/.kvendra/", "expected_exit": 0 },
+    { "command": "tar czf out.tgz .kvendra", "expected_exit": 0 },
+    { "command": "echo x > .kvendra/notes", "expected_exit": 0 },
+    { "command": "cat < ./.kvendra/x", "expected_exit": 0 },
+    { "command": "echo x >> /tmp/other/.kvendra/log", "expected_exit": 0 },
+    { "command": "cat \"/tmp/other/.kvendra/x\"", "expected_exit": 0 },
+    { "command": "cat '/tmp/other/.kvendra/x'", "expected_exit": 0 },
+    { "command": "ls .kvendra && cat repo/.kvendra/notes | wc -l", "expected_exit": 0 }
+  ]
+}
