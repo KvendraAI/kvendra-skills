@@ -70,24 +70,59 @@ require_broker:
   - op_pattern: '--no-verify'
     primitive: kvendra.git
 POLICY
-bash_case() { # <name> <command> <expected exit>
+bash_case() { # <name> <command> <expected exit>; BC_CWD, BC_HOME, BC_KH override cwd, HOME, KVENDRA_HOME
   local in rc
-  in="$(jq -nc --arg cmd "$2" --arg cwd "$PROJ" '{tool_name:"Bash", tool_input:{command:$cmd}, cwd:$cwd}')"
-  printf '%s' "$in" | env -i PATH="/usr/bin:/bin:$JQ_DIR" HOME="$WORK/home" CLAUDE_PLUGIN_ROOT="$ROOT" \
-    bash "$ROOT/scripts/block-unsafe-ops.sh" >/dev/null 2>"$WORK/err"
+  in="$(jq -nc --arg cmd "$2" --arg cwd "${BC_CWD:-$PROJ}" '{tool_name:"Bash", tool_input:{command:$cmd}, cwd:$cwd}')"
+  printf '%s' "$in" | env -i PATH="/usr/bin:/bin:$JQ_DIR" HOME="${BC_HOME-$WORK/home}" ${BC_KH:+KVENDRA_HOME="$BC_KH"} \
+    CLAUDE_PLUGIN_ROOT="$ROOT" bash "$ROOT/scripts/block-unsafe-ops.sh" >/dev/null 2>"$WORK/err"
   rc=$?
   if [[ "$rc" == "$3" ]] && ! grep -qE 'unrecognized option|invalid option' "$WORK/err"; then ok "$1 (exit $rc)"
   else bad "$1 (exit $rc, expected $3)"; sed 's/^/      err| /' "$WORK/err"; fi
 }
 bash_case "block-unsafe-ops blocks a commit with --no-verify" "git commit --no-verify -m x" 2
 bash_case "block-unsafe-ops allows a plain commit" "git commit -m x" 0
-# The vault rule is anchored to the home (ISSUE-KVD-BECAD8). HOME is the copy's own
-# "$WORK/home", so the paths are built here, at run time.
+# The vault rule (ISSUE-KVD-BECAD8, fail-closed). HOME is the copy's own "$WORK/home", so
+# every path is built here, at run time. The project cwd sits two levels below $WORK,
+# because a directory whose parent is an ancestor of the home could be another home.
 VNAME=".kvendra"
+VPROJ="$WORK/projects/p"; mkdir -p "$VPROJ" "$WORK/home"
+VPHYS="$(cd -P "$WORK/home" && pwd -P)"
+BC_CWD="$VPROJ"
 bash_case "block-unsafe-ops blocks the vault under the absolute home" "ls $WORK/home/$VNAME" 2
-bash_case "block-unsafe-ops blocks the vault under the physical home" "cat $(cd -P "$WORK/home" && pwd -P)/$VNAME/x" 2
+bash_case "block-unsafe-ops blocks the vault under the physical home" "cat $VPHYS/$VNAME/x" 2
+bash_case "block-unsafe-ops blocks // after the home" "cat $WORK/home//$VNAME/x" 2
+bash_case "block-unsafe-ops blocks a home beside this one" "cat $WORK/someone/$VNAME/x" 2
 bash_case "block-unsafe-ops lets a relative $VNAME pass" "ls $VNAME" 0
-bash_case "block-unsafe-ops lets $VNAME in another directory pass" "ls $WORK/other/$VNAME" 0
+bash_case "block-unsafe-ops lets $VNAME in another directory pass" "ls $WORK/other/sub/$VNAME" 0
+# A home with a space: blocked escaped or quoted.
+mkdir -p "$WORK/my home"
+BC_HOME="$WORK/my home"
+bash_case "block-unsafe-ops blocks a home with an escaped space" "cat ${WORK}/my\\ home/$VNAME/x" 2
+bash_case "block-unsafe-ops blocks a quoted home with a space" "cat \"$WORK/my home/$VNAME/x\"" 2
+unset BC_HOME
+# KVENDRA_HOME, by value and through a symlink, and nothing else.
+KH="$WORK/kh-vault"; mkdir -p "$KH"; ln -s "$KH" "$VPROJ/$VNAME"
+BC_KH="$KH"
+bash_case "block-unsafe-ops blocks a path under KVENDRA_HOME" "cat $KH/vars.blob" 2
+bash_case "block-unsafe-ops blocks KVENDRA_HOME by name" "ls \$KVENDRA_HOME" 2
+bash_case "block-unsafe-ops blocks KVENDRA_HOME through a symlinked $VNAME" "cat $VNAME/vars.blob" 2
+bash_case "block-unsafe-ops still lets a project file pass with KVENDRA_HOME set" "cat README.md" 0
+unset BC_KH
+bash_case "block-unsafe-ops lets a symlinked $VNAME pass without KVENDRA_HOME" "cat $VNAME/vars.blob" 0
+# A symlink to the home, as a search root or as the directory of the mention.
+ln -s "$WORK/home" "$WORK/homelink"; ln -s "$WORK/home" "$VPROJ/h"
+bash_case "block-unsafe-ops blocks a symlink to the home as a root" "find $WORK/homelink -name $VNAME" 2
+bash_case "block-unsafe-ops blocks $VNAME under a symlink to the home" "cat h/$VNAME/x" 2
+# A home that does not exist on disk: only the lexical checks can see it.
+BC_HOME="$WORK/ghost"
+bash_case "block-unsafe-ops blocks a missing home as a root" "find $WORK/ghost -name $VNAME" 2
+bash_case "block-unsafe-ops blocks a missing home written with //" "find /$WORK/ghost -name $VNAME" 2
+bash_case "block-unsafe-ops blocks a missing home written with .." "find $WORK/ghost/x/.. -name $VNAME" 2
+bash_case "block-unsafe-ops lets a relative $VNAME pass with a missing home" "ls $VNAME/notes" 0
+# No HOME at all: the rule cannot tell where the vault is.
+BC_HOME=""
+bash_case "block-unsafe-ops blocks any $VNAME without a HOME" "ls $VNAME/notes" 2
+unset BC_HOME BC_CWD
 
 # 4. deny-vault-paths.sh with a decoy KVENDRA_HOME.
 DECOY="$WORK/decoy-vault"; mkdir -p "$DECOY"

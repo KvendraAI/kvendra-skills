@@ -4,7 +4,7 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
-## [kvendra-guard 1.0.1] — 2026-12-18 — The vault-path rule no longer blocks a relative `.kvendra`
+## [kvendra-guard 1.0.1] — 2026-12-18 — The vault-path rule lets a project's `.kvendra` through and stays fail-closed
 
 > Patch release of kvendra-guard only (1.0.0 → 1.0.1); it ships in the same
 > package as kvendra-skills 4.0.0, whose version does not change. One hook
@@ -12,25 +12,39 @@ Kvendra KB with the same content plus traceability links.
 
 ### Fixed
 - **The built-in vault-path rule (RF-SK-4) in `scripts/block-unsafe-ops.sh`
-  is anchored to the home.** It matched any `.kvendra` path component, so it
-  blocked `ls .kvendra` in a repository folder that is not the vault. It now
-  blocks `~/.kvendra`, `$HOME/.kvendra`, `${HOME}/.kvendra`, the absolute home
-  path (lexical and physical) followed by `/.kvendra`, and `$KVENDRA_HOME`
-  when set. A relative `.kvendra`, or one inside a directory other than the
-  home, passes, unless the session cwd is the home or the command also names
-  the home itself (`find ~ -name .kvendra`, `cd ~ && ls .kvendra`) or `/`.
-  `deny-vault-paths.sh` (file tools) already resolved paths against the home
-  and does not change.
+  lets a project's own `.kvendra` through, and stays fail-closed.** It
+  matched any `.kvendra` path component, so it blocked `ls .kvendra` in a
+  repository folder that is not the vault. A command that mentions a
+  `.kvendra` component is still blocked, unless every mention is one of two
+  safe forms:
+  - a plain relative path (`.kvendra`, `./.kvendra/x`, `repo/.kvendra/notes`)
+    from a cwd that is not the home, an ancestor of it or a directory beside
+    a home, with no `.`/`..` segment and no quote;
+  - an absolute path outside the home (`/tmp/other/.kvendra`) with no
+    `.`/`..` segment and no `//`, whose directory is not a home either
+    (`/Users/x/.kvendra` and `/home/x/.kvendra` stay blocked).
+
+  The command is also blocked when it has an expansion the hook cannot
+  resolve (`$`, backtick, `~`, backslash), a directory change or a nested
+  shell (`cd`, `pushd`, `popd`, `eval`, `exec`, `ln`, `sudo`, `sh -c`…,
+  `-C<dir>`, `--git-dir`, `--work-tree`…), or a word that names `/`, the home
+  or an ancestor of it (`find / -name .kvendra`), a glob over an absolute
+  path or a `..` segment. Existing directories and symlinks are resolved, and
+  `$KVENDRA_HOME`, when set, is blocked by value and by name. Where the rule
+  cannot tell, it blocks. `deny-vault-paths.sh` (file tools) already resolved
+  paths against the home and does not change.
 
 ### Notes
-- Hook fixtures: `builtin-vault-path` covers the home forms over `cat`, `ls`,
-  `cp`, `find`, `grep` and redirections; the new `builtin-vault-path-relative`
-  lets the relative and non-home forms pass and fails when the fix is
-  reverted; the new `builtin-vault-path-cwd-home` blocks a relative `.kvendra`
-  when the cwd is the home. `tests/hook/run-fixtures.sh` replaces `@HOME@`
-  with the runner's `$HOME`, so no fixture carries a home path.
-  `tests/standalone/run.sh` adds the same checks for both hooks under its own
-  temporary home.
+- Hook fixtures: `builtin-vault-path` (93 cases) blocks the home forms over
+  `cat`, `ls`, `cp`, `find`, `grep`, `rsync`, `tar` and redirections, and
+  every probe of the validation RUN-KVD-1002E3; the new
+  `builtin-vault-path-relative` lets the safe forms pass and fails when the
+  fix is reverted; the new `builtin-vault-path-cwd-home` and
+  `builtin-vault-path-cwd-under-home` cover the cwd. `tests/hook/run-fixtures.sh`
+  replaces `@HOME@`, `@USER@` and `@HOMEPARENT@` from the runner's `$HOME`,
+  so no fixture carries a home path. `tests/standalone/run.sh` adds the same
+  checks for both hooks under its own temporary home, including a home with
+  a space and `$KVENDRA_HOME`.
 - Tracking: ISSUE-KVD-BECAD8.
 
 ## [4.0.0] — 2026-12-17 — Client-neutral skills (Agent Skills format); the hooks move to the optional kvendra-guard 1.0.0

@@ -1,0 +1,17 @@
+{
+  "_comment": "ISSUE-KVD-BECAD8: the session cwd is a project under the home (@HOME@/Develop/repo, replaced at run time). A plain relative .kvendra there is the project's, not the vault, and passes; any parent segment that can climb back to the home is blocked (RUN-KVD-1002E3, HIGH).",
+  "tool_name": "Bash",
+  "cwd_override": "@HOME@/Develop/repo",
+  "command": "ls .kvendra",
+  "expected_exit": 0,
+  "extra_cases": [
+    { "command": "cat ./.kvendra/x", "expected_exit": 0 },
+    { "command": "cat repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "ls /tmp/other/.kvendra", "expected_exit": 0 },
+    { "command": "cat ../../.kvendra/vars.blob", "expected_exit": 2 },
+    { "command": "cat ../.kvendra/x", "expected_exit": 2 },
+    { "command": "cd ../.. && ls .kvendra", "expected_exit": 2 },
+    { "command": "find .. -name .kvendra", "expected_exit": 2 },
+    { "command": "find ../.. -name .kvendra", "expected_exit": 2 }
+  ]
+}

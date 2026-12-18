@@ -14,8 +14,9 @@
 #         "expected_stderr_regex": "<ERE>" (optional, only checked on exit 2)
 #         "forbidden_stderr_regex": "<ERE>" (optional, stderr must NOT match)
 #       }
-#   `@HOME@` in a command or in `cwd_override` is replaced by the runner's
-#   $HOME at run time, so no fixture carries a real home path.
+#   `@HOME@`, `@USER@` (the last segment of the home) and `@HOMEPARENT@` in a
+#   command or in `cwd_override` are replaced from the runner's $HOME at run
+#   time, so no fixture carries a real home path or user name.
 #
 # Usage:
 #   bash tests/hook/run-fixtures.sh                # run all fixtures
@@ -37,6 +38,15 @@ chmod +x "$HOOK"
 
 HOME_NOSLASH="${HOME:-}"
 while [[ "$HOME_NOSLASH" == */ ]]; do HOME_NOSLASH="${HOME_NOSLASH%/}"; done
+HOME_USER="${HOME_NOSLASH##*/}"
+HOME_PARENT="${HOME_NOSLASH%/*}"; [[ -z "$HOME_PARENT" ]] && HOME_PARENT="/"
+subst_home() { # @HOME@, @USER@ (last segment of the home), @HOMEPARENT@
+  local s="$1"
+  s="${s//@HOMEPARENT@/$HOME_PARENT}"
+  s="${s//@HOME@/$HOME_NOSLASH}"
+  s="${s//@USER@/$HOME_USER}"
+  printf '%s' "$s"
+}
 
 PASS=0
 FAIL=0
@@ -138,7 +148,7 @@ run_one() {
   # Kvendra-protected workspace with `.kvendra-protected` upstream).
   local fixture_tmpdir=""
   if [[ -n "$override_cwd" ]]; then
-    cwd="${override_cwd//@HOME@/$HOME_NOSLASH}"
+    cwd="$(subst_home "$override_cwd")"
   else
     fixture_tmpdir="$(mktemp -d -t kvendra_hook_fixture.XXXXXX)"
     [[ -f "$fdir/.kvendra-protected" ]] && cp "$fdir/.kvendra-protected" "$fixture_tmpdir/"
@@ -182,7 +192,7 @@ run_one() {
     case_exit="$(printf '%s' "$case_obj" | jq -r '.expected_exit')"
     case_re="$(printf '%s' "$case_obj" | jq -r '.expected_stderr_regex')"
     case_forbid="$(printf '%s' "$case_obj" | jq -r '.forbidden_stderr_regex')"
-    case_command="${case_command//@HOME@/$HOME_NOSLASH}"
+    case_command="$(subst_home "$case_command")"
 
     local stdin_json
     stdin_json="$(jq -nc \
@@ -343,10 +353,12 @@ ALL_FIXTURES=(
   malformed-orphan-nested
   # REQ-KVD-11F906 RF-SK-4 — built-in vault-path rule, independent of policy.
   builtin-vault-path
-  # ISSUE-KVD-BECAD8 — the rule is anchored to the home: a relative .kvendra
-  # passes, unless the session cwd is the home.
+  # ISSUE-KVD-BECAD8 — the rule is fail-closed: only a plain relative
+  # .kvendra out of the home's reach, or an absolute one outside the home,
+  # passes.
   builtin-vault-path-relative
   builtin-vault-path-cwd-home
+  builtin-vault-path-cwd-under-home
   # ISSUE-KVD-BB785A — a policy pattern that starts with '-' must still match
   # (grep -e), not be read as a grep option and fail open.
   dash-leading-pattern
