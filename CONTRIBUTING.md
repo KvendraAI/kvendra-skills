@@ -194,7 +194,7 @@ quoted strings. No value may hold anything shaped like `<...>`: write `{name}`.
 
 ### Subagent vs orchestrator
 
-- **Orchestrator** (`bug`, `new-feature`, `release-manager`, `incident-manager`): opens a `txn_create`, delegates to subagents via Agent, closes with `txn_activate` (or `txn_cancel` on failure). Delegation goes through the canonical `kvendra:delegation v1` block (in Claude Code an Agent that runs the skill with the Skill tool, or the Skill tool in this session; in another client its own subagents or skill mechanism; without them, the named `SKILL.md` followed inline). May coordinate multiple phases with explicit PAUSE points for user confirmation.
+- **Orchestrator** (`bug`, `new-feature`, `release-manager`, `incident-manager`): opens a `txn_create`, delegates to subagents, closes with `txn_activate` (or `txn_cancel` on failure). Delegation goes through the canonical `kvendra:delegation v2` block ("run the skill `<name>`": in this session with the client's skill mechanism, or as a subagent whose prompt starts with "Run the skill `<name>`"; in Claude Code the Skill tool or one Agent; without them, the named `SKILL.md` followed inline). May coordinate multiple phases with explicit PAUSE points for user confirmation.
 - **Subagent** (e.g. `planner`, `implementer`, `tester`, `validator`, `analyzer`, `updater`): receives `txn_id` via args, creates draft entities tagged with that TXN, returns a structured report to the orchestrator. Does NOT open or close TXNs.
 
 `metadata.kvendra-invocation` should be `user` for orchestrators and lifecycle managers (e.g. `release-manager`, `to-do`, `incident-manager`); `subagent` for pure subagents.
