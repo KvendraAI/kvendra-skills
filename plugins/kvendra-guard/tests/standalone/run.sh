@@ -81,6 +81,13 @@ bash_case() { # <name> <command> <expected exit>
 }
 bash_case "block-unsafe-ops blocks a commit with --no-verify" "git commit --no-verify -m x" 2
 bash_case "block-unsafe-ops allows a plain commit" "git commit -m x" 0
+# The vault rule is anchored to the home (ISSUE-KVD-BECAD8). HOME is the copy's own
+# "$WORK/home", so the paths are built here, at run time.
+VNAME=".kvendra"
+bash_case "block-unsafe-ops blocks the vault under the absolute home" "ls $WORK/home/$VNAME" 2
+bash_case "block-unsafe-ops blocks the vault under the physical home" "cat $(cd -P "$WORK/home" && pwd -P)/$VNAME/x" 2
+bash_case "block-unsafe-ops lets a relative $VNAME pass" "ls $VNAME" 0
+bash_case "block-unsafe-ops lets $VNAME in another directory pass" "ls $WORK/other/$VNAME" 0
 
 # 4. deny-vault-paths.sh with a decoy KVENDRA_HOME.
 DECOY="$WORK/decoy-vault"; mkdir -p "$DECOY"
@@ -95,6 +102,9 @@ file_case() { # <name> <path> <deny|silent>
 }
 file_case "deny-vault-paths denies a read under the decoy KVENDRA_HOME" "$DECOY/vars.blob" deny
 file_case "deny-vault-paths allows a read of a project file" "$PROJ/README.md" silent
+file_case "deny-vault-paths denies a read under the home vault" "$WORK/home/$VNAME/x" deny
+file_case "deny-vault-paths allows a relative $VNAME in the project" "$VNAME/notes" silent
+file_case "deny-vault-paths allows $VNAME in another directory" "$WORK/other/$VNAME/notes" silent
 
 # 5. claude plugin validate, when the CLI is available.
 if command -v claude >/dev/null 2>&1; then

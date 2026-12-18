@@ -14,6 +14,8 @@
 #         "expected_stderr_regex": "<ERE>" (optional, only checked on exit 2)
 #         "forbidden_stderr_regex": "<ERE>" (optional, stderr must NOT match)
 #       }
+#   `@HOME@` in a command or in `cwd_override` is replaced by the runner's
+#   $HOME at run time, so no fixture carries a real home path.
 #
 # Usage:
 #   bash tests/hook/run-fixtures.sh                # run all fixtures
@@ -32,6 +34,9 @@ if [[ ! -x "$HOOK" && ! -f "$HOOK" ]]; then
   exit 1
 fi
 chmod +x "$HOOK"
+
+HOME_NOSLASH="${HOME:-}"
+while [[ "$HOME_NOSLASH" == */ ]]; do HOME_NOSLASH="${HOME_NOSLASH%/}"; done
 
 PASS=0
 FAIL=0
@@ -133,7 +138,7 @@ run_one() {
   # Kvendra-protected workspace with `.kvendra-protected` upstream).
   local fixture_tmpdir=""
   if [[ -n "$override_cwd" ]]; then
-    cwd="$override_cwd"
+    cwd="${override_cwd//@HOME@/$HOME_NOSLASH}"
   else
     fixture_tmpdir="$(mktemp -d -t kvendra_hook_fixture.XXXXXX)"
     [[ -f "$fdir/.kvendra-protected" ]] && cp "$fdir/.kvendra-protected" "$fixture_tmpdir/"
@@ -177,6 +182,7 @@ run_one() {
     case_exit="$(printf '%s' "$case_obj" | jq -r '.expected_exit')"
     case_re="$(printf '%s' "$case_obj" | jq -r '.expected_stderr_regex')"
     case_forbid="$(printf '%s' "$case_obj" | jq -r '.forbidden_stderr_regex')"
+    case_command="${case_command//@HOME@/$HOME_NOSLASH}"
 
     local stdin_json
     stdin_json="$(jq -nc \
@@ -337,6 +343,10 @@ ALL_FIXTURES=(
   malformed-orphan-nested
   # REQ-KVD-11F906 RF-SK-4 — built-in vault-path rule, independent of policy.
   builtin-vault-path
+  # ISSUE-KVD-BECAD8 — the rule is anchored to the home: a relative .kvendra
+  # passes, unless the session cwd is the home.
+  builtin-vault-path-relative
+  builtin-vault-path-cwd-home
   # ISSUE-KVD-BB785A — a policy pattern that starts with '-' must still match
   # (grep -e), not be read as a grep option and fail open.
   dash-leading-pattern

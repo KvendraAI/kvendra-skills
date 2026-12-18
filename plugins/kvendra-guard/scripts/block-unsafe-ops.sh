@@ -40,8 +40,9 @@
 #   v1.2.0-alpha.2.
 #
 # Built-in rule (REQ-KVD-11F906 RF-SK-4, before any policy/marker lookup):
-#   a Bash command naming the vault directory (`~/.kvendra`, `…/.kvendra/…`,
-#   case-insensitive) → exit 2. Textual brake, not a control.
+#   a Bash command naming the vault directory from the home (`~/.kvendra`,
+#   `$HOME/.kvendra`, `<home>/.kvendra`, case-insensitive) → exit 2. A relative
+#   `.kvendra` passes unless it resolves from the home. Textual brake, not a control.
 #
 # Fail-safe:
 #   - stdin malformed / `tool_name` != Bash / no marker found → exit 0.
@@ -77,14 +78,64 @@ CWD="$(printf '%s' "$INPUT" | jq -r '.cwd // empty')"
 [[ -z "$CWD" ]] && CWD="$PWD"
 
 # Built-in rule (REQ-KVD-11F906 RF-SK-4): Bash never touches the local vault
-# directory (`~/.kvendra`, `$HOME/.kvendra`, any `…/.kvendra/…` component).
-# Independent of the policy and of the marker, so it applies everywhere.
-# Textual, so a brake and not a control (STD-KVD-D31D54): the vault's
-# encryption and the broker protect the values. `.kvendra-protected` /
-# `.kvendra-workspace` markers and the `kvendra` binary are not matched.
-VAULT_RE='(^|[^A-Za-z0-9_.-])\.kvendra($|/|[[:space:]"'"'"';|&)<>`])'
+# directory. Independent of the policy and of the marker, so it applies
+# everywhere. Textual, so a brake and not a control (STD-KVD-D31D54): the
+# vault's encryption and the broker protect the values.
+#
+# Anchored to the home (ISSUE-KVD-BECAD8): `~/.kvendra`, `$HOME/.kvendra`,
+# `${HOME}/.kvendra`, the absolute home path (lexical and physical) followed
+# by `/.kvendra`, and `$KVENDRA_HOME` when set. A relative `.kvendra`, or one
+# inside a directory other than the home, is not the vault and passes, unless
+# the session cwd is the home or the command also names the home itself
+# (`find ~ -name .kvendra`, `cd ~ && ls .kvendra`) or `/`. `.kvendra-protected`
+# / `.kvendra-workspace` markers and the `kvendra` binary are not matched.
+VAULT_END='($|/|[[:space:]"'"'"';|&)<>`])'
+VAULT_PRE='(^|[^A-Za-z0-9_.~/-])'
+VAULT_ARG='([[:space:];|&)<>"'"'"']|$)'
+VAULT_Q='["'"'"']'
+re_escape() { printf '%s' "$1" | sed 's/[][\\.*^$?+(){}|]/\\&/g'; }
+abs_re() { local e s='/+'; e="$(re_escape "$1")"; printf '%s' "${e//\//$s}"; }
+VAULT_HIT=0
 shopt -s nocasematch
-VAULT_HIT=0; [[ "$COMMAND" =~ $VAULT_RE ]] && VAULT_HIT=1
+if [[ "$COMMAND" == *.kvendra* || ( -n "${KVENDRA_HOME:-}" && "$COMMAND" == *"${KVENDRA_HOME##*/}"* ) ]]; then
+  HOME_LEX="${HOME:-}"
+  while [[ "$HOME_LEX" == */ ]]; do HOME_LEX="${HOME_LEX%/}"; done
+  HOME_PHYS=""
+  [[ -n "${HOME:-}" ]] && HOME_PHYS="$(cd -P -- "$HOME" 2>/dev/null && pwd -P || true)"
+  [[ "$HOME_PHYS" == "/" ]] && HOME_PHYS=""
+  ROOTS_RE="(~|\\\$HOME|\\\$\\{HOME\\})$VAULT_Q?/+$VAULT_Q?\\.kvendra"
+  HOMES_RE='~|\$HOME|\$\{HOME\}'
+  if [[ -n "${HOME:-}" ]]; then
+    ROOTS_RE="$ROOTS_RE|$(abs_re "$HOME_LEX")/+\.kvendra"
+    [[ -n "$HOME_LEX" ]] && HOMES_RE="$HOMES_RE|$(abs_re "$HOME_LEX")"
+  fi
+  if [[ -n "$HOME_PHYS" && "$HOME_PHYS" != "$HOME_LEX" ]]; then
+    ROOTS_RE="$ROOTS_RE|$(abs_re "$HOME_PHYS")/+\.kvendra"
+    HOMES_RE="$HOMES_RE|$(abs_re "$HOME_PHYS")"
+  fi
+  case "${KVENDRA_HOME:-}" in
+    /*)   ROOTS_RE="$ROOTS_RE|$(abs_re "${KVENDRA_HOME%/}")" ;;
+    "~/"*) ROOTS_RE="$ROOTS_RE|~/+$(abs_re "${KVENDRA_HOME#\~/}")" ;;
+  esac
+  # 1. The vault itself, named from the home.
+  VAULT_RE="$VAULT_PRE($ROOTS_RE)$VAULT_END"
+  [[ "$COMMAND" =~ $VAULT_RE ]] && VAULT_HIT=1
+  # 2. A bare `.kvendra` component (`.kvendra`, `./.kvendra`, `*/.kvendra`)
+  #    is the vault only when it is resolved from the home.
+  BARE_RE='(^|[^A-Za-z0-9_./-]|\./+|\*/+)\.kvendra'"$VAULT_END"
+  if [[ $VAULT_HIT -eq 0 && "$COMMAND" =~ $BARE_RE ]]; then
+    CWD_LEX="$CWD"
+    while [[ "$CWD_LEX" == */ ]]; do CWD_LEX="${CWD_LEX%/}"; done
+    if [[ -n "${HOME:-}" && ( "$CWD_LEX" == "$HOME_LEX" || ( -n "$HOME_PHYS" && "$CWD_LEX" == "$HOME_PHYS" ) ) ]]; then
+      VAULT_HIT=1
+    else
+      HOME_ARG_RE="(^|[[:space:]=<>(]|$VAULT_Q)($HOMES_RE)$VAULT_Q?/*$VAULT_ARG"
+      ROOT_ARG_RE="(^|[[:space:]=])$VAULT_Q?/+$VAULT_Q?$VAULT_ARG"
+      CD_HOME_RE='(^|[;&|({])[[:space:]]*(cd|pushd)[[:space:]]*([;&|)}]|$)'
+      [[ "$COMMAND" =~ $HOME_ARG_RE || "$COMMAND" =~ $ROOT_ARG_RE || "$COMMAND" =~ $CD_HOME_RE ]] && VAULT_HIT=1
+    fi
+  fi
+fi
 shopt -u nocasematch
 if [[ $VAULT_HIT -eq 1 ]]; then
   printf '%s\n' \

@@ -88,7 +88,7 @@ If a call is refused because of your plan, jump back to step 1 (see
 ## Upgrading to 4.0.0
 
 kvendra-skills 4.0.0 makes the skills client-neutral (Agent Skills format)
-and moves the hooks to the optional plugin `kvendra-guard` 1.0.0. To update,
+and moves the hooks to the optional plugin `kvendra-guard` 1.0.1. To update,
 run `/plugin marketplace update kvendra-marketplace`, then `/exit` and
 `claude --resume`. What changes:
 

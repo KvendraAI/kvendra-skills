@@ -1,0 +1,25 @@
+{
+  "_comment": "ISSUE-KVD-BECAD8: a relative .kvendra, or one inside a directory other than the home, is not the vault and passes the RF-SK-4 rule (no marker in this fixture; the cwd is a temporary directory, not the home). Same operations as builtin-vault-path: cat, ls, cp, find, grep and redirections. Fails if the rule goes back to matching any .kvendra component.",
+  "tool_name": "Bash",
+  "command": "ls .kvendra",
+  "expected_exit": 0,
+  "extra_cases": [
+    { "command": "cat ./.kvendra/x", "expected_exit": 0 },
+    { "command": "ls /tmp/other/.kvendra", "expected_exit": 0 },
+    { "command": "cat repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "ls -la .kvendra/", "expected_exit": 0 },
+    { "command": "cp -r .kvendra /tmp/x", "expected_exit": 0 },
+    { "command": "cp /tmp/other/.kvendra/x repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "find . -name .kvendra", "expected_exit": 0 },
+    { "command": "find /tmp/other/.kvendra -type f", "expected_exit": 0 },
+    { "command": "grep -r token .kvendra", "expected_exit": 0 },
+    { "command": "grep -r token repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "echo x > .kvendra/notes", "expected_exit": 0 },
+    { "command": "cat < ./.kvendra/x", "expected_exit": 0 },
+    { "command": "echo x >> /tmp/other/.kvendra/log", "expected_exit": 0 },
+    { "command": "cd /tmp/other && ls .kvendra", "expected_exit": 0 },
+    { "command": "ls ~/Develop/repo/.kvendra", "expected_exit": 0 },
+    { "command": "cat @HOME@/Develop/repo/.kvendra/notes", "expected_exit": 0 },
+    { "command": "ls $HOME/repo/.kvendra", "expected_exit": 0 }
+  ]
+}

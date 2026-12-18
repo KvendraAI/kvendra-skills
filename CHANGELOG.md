@@ -4,6 +4,35 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
+## [kvendra-guard 1.0.1] — 2026-12-18 — The vault-path rule no longer blocks a relative `.kvendra`
+
+> Patch release of kvendra-guard only (1.0.0 → 1.0.1); it ships in the same
+> package as kvendra-skills 4.0.0, whose version does not change. One hook
+> script changes; no skill and no `CLAUDE.md.template` change.
+
+### Fixed
+- **The built-in vault-path rule (RF-SK-4) in `scripts/block-unsafe-ops.sh`
+  is anchored to the home.** It matched any `.kvendra` path component, so it
+  blocked `ls .kvendra` in a repository folder that is not the vault. It now
+  blocks `~/.kvendra`, `$HOME/.kvendra`, `${HOME}/.kvendra`, the absolute home
+  path (lexical and physical) followed by `/.kvendra`, and `$KVENDRA_HOME`
+  when set. A relative `.kvendra`, or one inside a directory other than the
+  home, passes, unless the session cwd is the home or the command also names
+  the home itself (`find ~ -name .kvendra`, `cd ~ && ls .kvendra`) or `/`.
+  `deny-vault-paths.sh` (file tools) already resolved paths against the home
+  and does not change.
+
+### Notes
+- Hook fixtures: `builtin-vault-path` covers the home forms over `cat`, `ls`,
+  `cp`, `find`, `grep` and redirections; the new `builtin-vault-path-relative`
+  lets the relative and non-home forms pass and fails when the fix is
+  reverted; the new `builtin-vault-path-cwd-home` blocks a relative `.kvendra`
+  when the cwd is the home. `tests/hook/run-fixtures.sh` replaces `@HOME@`
+  with the runner's `$HOME`, so no fixture carries a home path.
+  `tests/standalone/run.sh` adds the same checks for both hooks under its own
+  temporary home.
+- Tracking: ISSUE-KVD-BECAD8.
+
 ## [4.0.0] — 2026-12-17 — Client-neutral skills (Agent Skills format); the hooks move to the optional kvendra-guard 1.0.0
 
 > Major release. The 27 skills keep their names and commands; their
