@@ -69,6 +69,13 @@ jobs:
       - name: Client-header helper
         run: bash plugins/kvendra-skills/tests/client-header/run.sh
 
+      # Guard for the match_re fail-open (ISSUE-KVD-9984DD, fix of ISSUE-KVD-BB785A). A policy
+      # pattern that starts with '-' must block, not be read by grep as an option. It lives apart
+      # from the fix and its fixture, so reverting the fix fails this step instead of removing it.
+      # It covers every copy of block-unsafe-ops.sh in the tree (kvendra-skills and kvendra-guard).
+      - name: match_re fail-open guard
+        run: bash plugins/kvendra-skills/tests/failopen-guard/run.sh
+
       # The pipeline contract, once it exists.
       #
       # ROAD-KVD-SKILLS-3584CD builds a checker that validates what a skill emits against
