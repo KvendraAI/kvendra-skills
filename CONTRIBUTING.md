@@ -316,6 +316,14 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    `evidence-field-allow.txt`. Each rule has its own fixtures under
    `skills-fixtures/`. Run it locally with `bash plugins/kvendra-skills/tests/pipeline-contract/run.sh`.
 
+7. **match_re fail-open guard** — the «match_re fail-open guard» step of
+   `.github/workflows/hook-tests.yml` (every PR) runs
+   `plugins/kvendra-skills/tests/failopen-guard/run.sh`. It feeds every copy
+   of `block-unsafe-ops.sh` in the tree a strict policy whose patterns start
+   with `-` and fails if a command that matches them is not blocked
+   (ISSUE-KVD-9984DD, guard for the fix of ISSUE-KVD-BB785A). Keep it in its
+   own directory: it must not share a commit with the hook it guards.
+
 All checks must pass for the PR to be merged.
 
 ## Versioning
