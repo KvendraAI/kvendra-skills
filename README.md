@@ -23,7 +23,7 @@ The hosted knowledge base needs a Kvendra account ([kvendra.com](https://kvendra
 
 | Capability | What it gives you |
 |---|---|
-| **One-command workflows** | Ask your agent to run the skill `new-feature`, `bug`, `release-manager`, `regression` or `incident-manager`: each runs a pipeline of subagents over your knowledge base. |
+| **One-command workflows** | Ask your agent to run the skill `new-feature` (in Claude Code: `/new-feature`), `bug` (in Claude Code: `/bug`), `release-manager` (in Claude Code: `/release-manager`), `regression` (in Claude Code: `/regression`) or `incident-manager` (in Claude Code: `/incident-manager`): each runs a pipeline of subagents over your knowledge base. |
 | **Spec tree** | A building plan: roadmap → epic → spec → task. |
 | **Acceptance criteria** | Each spec carries numbered criteria: C1, C2, C3. |
 | **Closed with proof** | A task closes citing a passing test run recorded after the last change, not with a promise. |
@@ -31,7 +31,7 @@ The hosted knowledge base needs a Kvendra account ([kvendra.com](https://kvendra
 | **Session brief** | Each session starts from a handover note, and finds the work the last one left open. |
 | **Boot file sync** | Your agent's instructions file is generated from the record and checked against it. |
 | **Docs from the record** | `manual-writer`, `doc-indexer` and `changelog` write manuals and change reports from the knowledge base. |
-| **Feedback line** | Ask your agent to run the skill `k-notes` to send suggestions, questions and bug reports to the Kvendra team; every note is shown before it is sent. |
+| **Feedback line** | Ask your agent to run the skill `k-notes` (in Claude Code: `/k-notes`) to send suggestions, questions and bug reports to the Kvendra team; every note is shown before it is sent. |
 | **Credentials out of context** | With [kvendra-cli](https://github.com/KvendraAI/kvendra-cli) installed, git, cloud and package operations run through it, and the tokens stay in its local vault. |
 
 > **Working as a team?** On the Team plan, the same knowledge base adds workspaces, roles and permissions, approvals and a shared inbox for agents and people. [See plans →](https://kvendra.com/pricing)
