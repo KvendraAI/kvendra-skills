@@ -23,10 +23,10 @@ Kvendra KB with the same content plus traceability links.
   `inbox-nudge`, `session-resume-nudge`, the communication Stop check and its
   data) moved with `git mv` to `plugins/kvendra-guard`, unchanged since the
   `grep -e` fix of ISSUE-KVD-BB785A. Install it with
-  `/plugin install kvendra-guard@kvendra-marketplace`. An organization that
-  requires kvendra-skills must also require kvendra-guard **before** it
-  moves to 4.0.0, or its sessions lose the local brakes. The broker
-  allowlists and the vault encryption do not change.
+  `/plugin install kvendra-guard@kvendra-marketplace`. It is an
+  optional local safeguard for Claude Code; recommended if you use the local
+  vault or the broker. Each organization chooses. Without it there are no
+  local brakes; the broker allowlists and the vault encryption do not change.
 - **Front-matter (IF-KVD-SKILLS-0B3776 v2.0).** Top-level keys are only
   `name`, `description`, `compatibility` (env-check and version: Claude Code)
   and `metadata`. `user_invocable`, `args` and `writes_entity_types` moved to

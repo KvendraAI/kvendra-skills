@@ -22,8 +22,9 @@ encryption and the engine. Without kvendra-guard there are no local brakes; noth
 /plugin install kvendra-guard@kvendra-marketplace
 ```
 
-It works on its own and with `kvendra-skills` 4.0.0 or later. An organization that requires
-`kvendra-skills` should require `kvendra-guard` too, if its users work with the local vault.
+It works on its own and with `kvendra-skills` 4.0.0 or later. It is an optional local safeguard
+for Claude Code; recommended if you use the local vault or the broker. Each organization chooses.
+Without it there are no local brakes; the broker allowlists and the vault encryption do not change.
 
 Codex and Antigravity: not applicable (these are Claude Code hooks). Use the client's own sandbox
 and approvals.

@@ -93,11 +93,12 @@ run `/plugin marketplace update kvendra-marketplace`, then `/exit` and
 `claude --resume`. What changes:
 
 - **The hooks are no longer in kvendra-skills.** If you use the local vault
-  or a `.kvendra-protected` policy, install them:
-  `/plugin install kvendra-guard@kvendra-marketplace`. An organization that
-  requires kvendra-skills must also add kvendra-guard as a required plugin
-  **before** it moves to 4.0.0; without it the sessions have no local brakes.
-  The broker allowlists and the vault encryption do not change.
+  or a `.kvendra-protected` policy, you can install them:
+  `/plugin install kvendra-guard@kvendra-marketplace`. It is an
+  optional local safeguard for Claude Code; recommended if you use the local
+  vault or the broker. Each organization chooses. Without it the sessions have
+  no local brakes; the broker allowlists and the vault encryption do not
+  change.
   `/kvendra-skills:env-check` reports a missing guard as a warning (check 8).
 - **Front-matter.** `user_invocable`, `args` and `writes_entity_types` moved
   to `metadata.kvendra-invocation`, `metadata.kvendra-args` and
