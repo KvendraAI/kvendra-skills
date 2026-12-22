@@ -1,8 +1,11 @@
 ---
 name: to-do
 description: Task manager — opens, places, parks, closes and discards work items (tasks and notes) through the Kvendra work cycle, with relations and traceability
-user_invocable: true
-args: "[action: create|update|close|list] [arguments]"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[action: create|update|close|list] [arguments]"
+  kvendra-tier: "optional"
+  kvendra-review: "merge-candidate"
 ---
 
 # To-Do — Task management through the engine's work cycle
@@ -17,12 +20,12 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` (and `component_id` when relevant) from the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` (and `component_id` when relevant) from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 **Tool `work`.** Check now that the Kvendra server lists the tool `work`;
@@ -143,7 +146,7 @@ pointing to the required broker primitive.
      `SIMILAR_EXISTS` (the task is created anyway): follow its `next_step`;
      same work → continue the old task with `reuse` and discard the new one
      (CLOSE, "Discard").
-   - An incident → the skill `kvendra-skills:incident-manager`.
+   - An incident → the skill `incident-manager`.
 3. Complete the task in the same turn:
    - fix → `work({ op:"fill", work_id, fields:{ expected, check } })`; ask the
      user if either is unknown (a hotfix may leave them for `finish`).
@@ -206,7 +209,7 @@ of this plugin):
     instead of `evidence`.
   - fix → `fields:{ expected, check }` in the same call when the task still
     misses them (hotfix).
-  - feature → hand it to `kvendra-skills:new-feature` unless the user gives
+  - feature → hand it to the skill `new-feature` unless the user gives
     its specification and the decisions on its criteria.
   Never invent an evidence id. `finish` writes even when it warns: never
   call it again to clear a warning; follow its `evidence_plan` and report
