@@ -24,7 +24,7 @@
       "name": "kvendra-guard",
       "source": "./plugins/kvendra-guard",
       "description": "Optional local brake for Claude Code users of the Kvendra broker and local vault: the Bash policy from .kvendra-protected, the vault-path deny, local-variable scans, session nudges and the communication Stop check. These hooks shipped inside kvendra-skills up to 3.x. A brake, not a control: the guarantees live in the broker and the engine.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "security",
       "tags": ["kvendra", "hooks", "guard", "claude-code"],
       "license": "MIT",

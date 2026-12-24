@@ -1,0 +1,15 @@
+{
+  "_comment": "ISSUE-KVD-BECAD8: when the session cwd is the home (@HOME@, the runner's $HOME at run time), a relative .kvendra IS the vault and stays blocked; the fail-closed rule blocks any relative mention from the home.",
+  "tool_name": "Bash",
+  "cwd_override": "@HOME@",
+  "command": "ls .kvendra",
+  "expected_exit": 2,
+  "expected_stderr_regex": "^\\[KVD-PROTECTED\\] Bash access to the Kvendra vault directory",
+  "extra_cases": [
+    { "command": "cat ./.kvendra/x", "expected_exit": 2 },
+    { "command": "find .kvendra -type f", "expected_exit": 2 },
+    { "command": "grep -r token .kvendra", "expected_exit": 2 },
+    { "command": "echo x > .kvendra/x", "expected_exit": 2 },
+    { "command": "cat repo/.kvendra/notes", "expected_exit": 2 }
+  ]
+}

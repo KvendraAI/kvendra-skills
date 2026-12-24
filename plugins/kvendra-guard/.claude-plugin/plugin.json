@@ -1,7 +1,7 @@
 {
   "name": "kvendra-guard",
   "description": "Optional local brake for Claude Code users of the Kvendra broker and local vault: Bash policy from .kvendra-protected, vault-path deny, local-variable scans, session nudges and the communication Stop check. A brake, not a control: the guarantees live in the broker and the engine.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "Kvendra",
     "url": "https://kvendra.com"
