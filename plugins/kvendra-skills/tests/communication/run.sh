@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Checks that every carrier SKILL.md holds the canonical communication block verbatim, and that no fenced block outside a machine-output zone holds a ##/### line.
-# Also checks that scripts/communication-check.tsv (the Stop hook's data) agrees with block.md and carriers.txt (data_file_drift), and runs the Stop hook fixtures.
+# Also checks that kvendra-guard/scripts/communication-check.tsv (the Stop hook's data) agrees with block.md and carriers.txt (data_file_drift), and runs the Stop hook fixtures.
 # Usage: bash run.sh   (no arguments)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BLOCK="$HERE/block.md"
-DATA="$HERE/../../scripts/communication-check.tsv"
+DATA="$HERE/../../../kvendra-guard/scripts/communication-check.tsv"
 # tsv_values <kind>: the values of one kind in the data file, one per line.
 tsv_values() { [ -r "$DATA" ] && awk -v k="$1" '{ sub(/\r$/, "") } /^#/ { next } { t = index($0, "\t"); if (t && substr($0, 1, t - 1) == k && t < length($0)) print substr($0, t + 1) }' "$DATA"; }
 OPEN="$(tsv_values marker | head -n1)"
@@ -163,5 +163,5 @@ else
   [ "$ACODE" = block_differs ] && cat "$TMP/adiff"
 fi
 
-bash "$HERE/../hook/run-stop-fixtures.sh" || fail=1
+bash "$HERE/../../../kvendra-guard/tests/hook/run-stop-fixtures.sh" || fail=1
 exit $fail

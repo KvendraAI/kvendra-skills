@@ -1,8 +1,8 @@
 # kvendra-skills
 
-Claude Code plugin that drives the Kvendra hosted knowledge base (KB) with a set of skills (feature delivery, bug triage, releases, documentation and more). This page states what the plugin runs on your machine and what it sends. For installation and the skill catalogue, see the [repository README](../../README.md).
+Skills that drive the Kvendra hosted knowledge base (KB): feature delivery, bug triage, releases, documentation and more. In Claude Code they install as a plugin. This page states what the plugin runs on your machine and what it sends. For installation and the skill catalogue, see the [repository README](../../README.md).
 
-Kvendra is an MCP server: your agent connects to it and reads and writes your knowledge base. It works with Claude Code, Codex and Antigravity. The plugin and its skills are for Claude Code only, by design; in Claude Code, they add one-command workflows on top.
+Kvendra is an MCP server: your agent connects to it and reads and writes your knowledge base. It works with Claude Code, Codex and Antigravity. The skills are in the open [Agent Skills](https://agentskills.io) format, one folder per skill. In Claude Code, the plugin adds them as one-command workflows. For other clients, see [Codex and Antigravity](../../INSTALL.md#codex-and-antigravity); loading the skills there is not verified yet.
 
 You need Claude Code, Codex or Antigravity with your own plan or API key. Kvendra adds the memory; it doesn't include the model.
 
@@ -21,7 +21,7 @@ The server entry sends one header, `X-Kvendra-Client: kvendra-skills/<version>` 
 
 ## Use Kvendra from Codex or Antigravity
 
-Codex and Antigravity connect to the same MCP server, `https://api.kvendra.cloud/mcp`, without the plugin. Step-by-step guide: <https://kvendra.com/start/>
+Codex and Antigravity connect to the same MCP server, `https://api.kvendra.cloud/mcp`, without the plugin. The skills are optional there: which folders to copy, and the known limits, are in [INSTALL.md](../../INSTALL.md#codex-and-antigravity). Step-by-step guide: <https://kvendra.com/start/>
 
 - **Codex**: in `~/.codex/config.toml`, add `[mcp_servers.kvendra-cloud]` with `url = "https://api.kvendra.cloud/mcp"`, then run `codex mcp login kvendra-cloud`.
 - **Antigravity**: in `~/.gemini/config/mcp_config.json`, add `{"mcpServers":{"kvendra-cloud":{"serverUrl":"https://api.kvendra.cloud/mcp"}}}`, then open Customizations → Installed → MCP Servers → Authenticate, sign in, paste the code the browser shows and choose Submit.
@@ -29,17 +29,15 @@ Codex and Antigravity connect to the same MCP server, `https://api.kvendra.cloud
 
 ## Hooks
 
-The hooks are declared in `hooks/hooks.json`; each runs a shell script from `scripts/`. They need `jq`; when it is missing, they do nothing (most print a warning to say so).
+From 4.0.0 this plugin ships no hooks. The local hooks that were part of it up to 3.x moved to **kvendra-guard**, an optional plugin for Claude Code in the same marketplace; it is recommended if you use the local vault or the broker:
 
-- **PreToolUse on Bash**: `block-unsafe-ops.sh` blocks commands that name the local vault directory (`~/.kvendra`). If the workspace has a `.kvendra-protected` policy file, it also blocks the commands that policy lists (writes and deploys that need credentials) and points to the Kvendra broker primitive to use instead. If a signed break-glass grant is enabled in that policy, it asks the local `kvendra` CLI to verify the grant.
-- **PreToolUse on KB writes** (`entity_create`, `entity_update`, `work`): `lvr-scan-tool-input.sh` passes the text of the write to `kvendra vars scan` on your machine. If it contains the value of a local variable, the write is denied and the variable's key is named instead. It does nothing when the `kvendra` CLI is not installed.
-- **PreToolUse on file tools** (Read, Edit, Write, MultiEdit, NotebookEdit, Glob, Grep): `deny-vault-paths.sh` denies access to the local vault directory (`~/.kvendra`, and `$KVENDRA_HOME` when set).
-- **SubagentStop**: `lvr-scan-subagent.sh` runs the same local scan on a subagent's final report and, on a hit, asks the subagent to re-emit it with the variable reference instead of the value.
-- **SessionStart and UserPromptSubmit**: `inbox-nudge.sh` runs `kvendra inbox status` and, when new coordination messages are waiting in the KB, adds one fixed sentence to the agent's context. Nothing read from the CLI or the server is added to the context except a count.
-- **SessionStart (resume or compact)**: `session-resume-nudge.sh` adds one fixed sentence reminding the agent to read its resume pointer. It makes no network call and reads no files.
-- **Stop**: `communication-stop-check.sh` checks the form of the final message (no process narration on the first line; an approval line when the message ends with a numbered choice) for sessions running the plugin's skills, and asks for one rewrite when it fails. It reads the session transcript and a local data file, and never writes files or uses the network.
+```
+/plugin install kvendra-guard@kvendra-marketplace
+```
 
-These hooks are local safeguards, not security controls; the values themselves are protected by the vault and the broker in the `kvendra` CLI.
+What each hook does is in the [kvendra-guard README](../kvendra-guard/README.md). Without it there are no local brakes; the broker allowlists and the vault encryption do not change.
+
+The only script this plugin runs by itself is `scripts/client-header.sh`, described above.
 
 ## Attribution
 
@@ -50,4 +48,4 @@ The skills that write a git commit, a pull request or a GitHub Release (`impleme
 
 ## Data handling
 
-The plugin sends nothing by itself beyond the `X-Kvendra-Client` header (the plugin name and exact version, read from the local `plugin.json` by `scripts/client-header.sh` when the server connects) on its MCP requests. Data leaves your machine only through the `kvendra-cloud` MCP tools that the agent calls, and the skills use them to write what the agent explicitly writes to your Kvendra knowledge base: entities (requirements, issues, decisions, documents and similar) and their change history. The hooks are shell scripts that make no network calls themselves; they only call the local `kvendra` CLI (`vars scan`, `inbox status`, `verify-grant`), and `inbox status` is the one that may contact the Kvendra server (at most once a minute, answered from a local cache otherwise). See the Kvendra privacy policy: <https://kvendra.com/legal/privacy>.
+The plugin sends nothing by itself beyond the `X-Kvendra-Client` header (the plugin name and exact version, read from the local `plugin.json` by `scripts/client-header.sh` when the server connects) on its MCP requests. Data leaves your machine only through the `kvendra-cloud` MCP tools that the agent calls, and the skills use them to write what the agent explicitly writes to your Kvendra knowledge base: entities (requirements, issues, decisions, documents and similar) and their change history. If you install kvendra-guard, its hooks are shell scripts that make no network calls themselves; they only call the local `kvendra` CLI (`vars scan` and `verify-grant`; one of them also tries `inbox status`, a command that no published version of the CLI has). See the Kvendra privacy policy: <https://kvendra.com/legal/privacy>.

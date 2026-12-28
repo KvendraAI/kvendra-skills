@@ -1,8 +1,10 @@
 ---
 name: interface-validator
 description: Interface validator — verifies field naming in code against IF and GLO entities from the Kvendra KB
-user_invocable: false
-args: "[component to validate or 'all' for all components]"
+metadata:
+  kvendra-invocation: "subagent"
+  kvendra-args: "[component to validate or 'all' for all components]"
+  kvendra-tier: "optional"
 ---
 
 # Interface Validator — Verify naming against the Kvendra KB
@@ -18,12 +20,12 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the `CLAUDE.md`. `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
+Identify `project_id` and `component_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`). `component_id` is the bare component code: uppercase A-Z and digits, the component segment of the ids (`TOY` in `CMP-ACME-TOY-1A2B3C`), never the CMP id and never `<PROJ>-<COMP>` (the engine rejects both).
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)

@@ -1,6 +1,8 @@
 # The hook test suite, on every pull request.
 #
-# These tests were written long before this workflow. `plugins/kvendra-skills/tests/hook/`
+# These tests were written long before this workflow. `plugins/kvendra-guard/tests/hook/`
+# (in `plugins/kvendra-skills/tests/hook/` up to kvendra-skills 3.x; the hooks moved to the
+# optional plugin kvendra-guard in 4.0.0, ISSUE-KVD-0DE183)
 # holds the fixture runner, an inbox suite, a local-variable suite, a session-resume suite and
 # a differential run — 118 assertions between them — and until now nothing executed any of
 # them. Tests that are written and never run cost what tests cost and protect nothing.
@@ -48,19 +50,32 @@ jobs:
           bash --version | head -1
 
       - name: Hook fixtures
-        run: bash plugins/kvendra-skills/tests/hook/run-fixtures.sh
+        run: bash plugins/kvendra-guard/tests/hook/run-fixtures.sh
 
       - name: Inbox fixtures
-        run: bash plugins/kvendra-skills/tests/hook/run-inbox-fixtures.sh
+        run: bash plugins/kvendra-guard/tests/hook/run-inbox-fixtures.sh
 
       - name: Local-variable fixtures
-        run: bash plugins/kvendra-skills/tests/hook/run-lvr-fixtures.sh
+        run: bash plugins/kvendra-guard/tests/hook/run-lvr-fixtures.sh
 
       - name: Session-resume fixtures
-        run: bash plugins/kvendra-skills/tests/hook/run-session-resume-fixtures.sh
+        run: bash plugins/kvendra-guard/tests/hook/run-session-resume-fixtures.sh
 
       - name: Differential — unknown nested keys
-        run: bash plugins/kvendra-skills/tests/hook/differential-unknown-nested.sh
+        run: bash plugins/kvendra-guard/tests/hook/differential-unknown-nested.sh
+
+      # kvendra-guard on its own (ISSUE-KVD-0DE183, V4): a copy of plugins/kvendra-guard with no
+      # kvendra-skills beside it. Every hook command resolves inside the copy, nothing reaches
+      # into kvendra-skills, block-unsafe-ops blocks a '-'-leading pattern (BB785A) and
+      # deny-vault-paths denies a decoy vault. `claude plugin validate` is skipped here (no CLI).
+      - name: Guard standalone
+        run: bash plugins/kvendra-guard/tests/standalone/run.sh
+
+      # The SKILL.md files are the single source for Claude Code, Codex and Antigravity
+      # (ISSUE-KVD-0DE183, V3): agentskills.io front-matter, no client tool prefix, the tier of
+      # each skill equal to tests/agentskills/tiers.tsv, and no hooks in kvendra-skills.
+      - name: Agent Skills conformance
+        run: bash plugins/kvendra-skills/tests/agentskills/run.sh
 
       # The headersHelper of the kvendra-cloud server (ISSUE-KVD-15F315, G7). It runs on every
       # user's machine at each connection, so it is gated here like the hooks: the exact header

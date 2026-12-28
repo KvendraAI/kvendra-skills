@@ -1,8 +1,11 @@
 ---
 name: kvendra
 description: Senior technical consultant — explores ideas and problems with full Kvendra KB context (ROAD, IF, ADR, SLA, COST) and persists findings
-user_invocable: true
-args: "[question, idea, doubt or problem to explore]"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[question, idea, doubt or problem to explore]"
+  kvendra-tier: "optional"
+  kvendra-review: "merge-candidate"
 ---
 
 # Kvendra — Explore ideas with full Kvendra KB context
@@ -21,13 +24,13 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the `CLAUDE.md` (if present).
+Identify `project_id` and `component_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) (if present).
 If the topic is cross-project, work without a component.
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -170,6 +173,15 @@ See `help({topic:"broker-policy"})` for the schema and resolution
 order. Ops blocked by policy fail with a `[KVD-PROTECTED]` error
 pointing to the required broker primitive.
 
+
+<!-- kvendra:delegation v2 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
+- **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change: running their phase inline is a protocol violation, never a shortcut. The reason is `record_run`: in every mode `tester` and `validator` record each run with `record_run`, and a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
+<!-- /kvendra:delegation -->
 ## Step 1 — Load Kvendra KB context
 
 Load progressively by relevance:
@@ -207,7 +219,8 @@ Depending on the topic:
 - **Design decision**: options with trade-offs, referencing ADRs.
 - **Optimization**: compare against SLA, analyze cost impact.
 
-For deep codebase investigations, use Agent with subagent_type="Explore".
+For deep codebase investigations, use an exploration subagent if your
+client has one, or search the code inline (see **Delegation**).
 
 ## Step 3 — Present findings
 
@@ -224,10 +237,10 @@ Cover:
 ## Step 4 — Ask the user (CLOSED LIST — 9 options)
 
 > "Based on this analysis, would you like to:
-> 1. **Open an ISSUE** to track this (`/to-do create`) — creates one task or note in the KB through /to-do; nothing else changes.
-> 2. **Launch the bug pipeline** (`/bug`) — starts /bug, which creates draft entities in a TXN and may change code.
-> 3. **Launch the feature pipeline** (`/new-feature`) — starts /new-feature, which writes KB entities and may change code.
-> 4. **Create a formal REQ** (`/requirements-analyst`) — creates one REQ in the KB; no code changes.
+> 1. **Open an ISSUE** to track this (run the skill `to-do` with `create`) — creates one task or note in the KB through the skill `to-do`; nothing else changes.
+> 2. **Launch the bug pipeline** (run the skill `bug`) — starts the skill `bug`, which creates draft entities in a TXN and may change code.
+> 3. **Launch the feature pipeline** (run the skill `new-feature`) — starts the skill `new-feature`, which writes KB entities and may change code.
+> 4. **Create a formal REQ** (run the skill `requirements-analyst`) — creates one REQ in the KB; no code changes.
 > 5. **Propose a ROAD item** for the roadmap — creates one ROAD entity in the KB; no code changes.
 > 6. **Keep investigating** a specific aspect — reads more, writes nothing to the KB.
 > 7. **Save the findings** as a PAT in the KB — creates one PAT; nothing else changes.
@@ -256,24 +269,16 @@ reference `{{cfg:<key>}}`, never the value. Credentials (tokens, passwords,
 keys) go to the vault, never to CFG.
 
 ### ISSUE:
-```
-Skill(skill="kvendra-skills:to-do", args="create <description>")
-```
+Run the skill `to-do` with `create <description>`, in this session (see **Delegation**).
 
 ### BUG:
-```
-Skill(skill="kvendra-skills:bug", args="<bug description>")
-```
+Run the skill `bug` with `<bug description>`, in this session (see **Delegation**).
 
 ### FEATURE:
-```
-Skill(skill="kvendra-skills:new-feature", args="<feature description>")
-```
+Run the skill `new-feature` with `<feature description>`, in this session (see **Delegation**).
 
 ### REQ:
-```
-Skill(skill="kvendra-skills:requirements-analyst", args="<requirement>")
-```
+Run the skill `requirements-analyst` with `<requirement>`, in this session (see **Delegation**).
 
 ### ROAD item:
 Create the ROAD entry directly in the KB:
@@ -316,7 +321,7 @@ or 1 (ISSUE).
 **Direct-implementation protocol:**
 
 1. **Announce scope** to the user before touching anything.
-2. **Execute changes** with the appropriate tools (Edit, Write, Bash).
+2. **Execute changes**: edit files or run commands as needed.
 3. **Mandatory persistence at the end** — this route cannot be closed
    without action b whenever code or configuration changed; a and c add to
    it, they never replace it:
@@ -328,10 +333,11 @@ or 1 (ISSUE).
 
    b. **Retrospective chore** (required): open it, then close it through the
       work cycle with the evidence of what you ran:
-      `Skill(skill="kvendra-skills:to-do", args="create <description> --type=chore")`, then
-      `Skill(skill="kvendra-skills:to-do", args="close <work_id> --evidence=<TEST or RUN id>")`
+      run the skill `to-do` in this session (see **Delegation**) with
+      `create <description> --type=chore`, then with
+      `close <work_id> --evidence=<TEST or RUN id>`
       when you ran tests (cite only an id you created or read), or
-      `Skill(skill="kvendra-skills:to-do", args="close <work_id> --evidence-none=\"<why no test applies, 5+ words>\"")`.
+      `close <work_id> --evidence-none="<why no test applies, 5+ words>"`.
       Never write `status: done` on it directly.
 
    c. **PAT** if a useful lesson surfaced:

@@ -1,8 +1,10 @@
 ---
 name: user-help
 description: Help assistant — explains the kvendra-skills system, workflows and how to use each tool over the Kvendra KB
-user_invocable: true
-args: "[optional topic: skills, to-do, pipelines, kb, projects, all]"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[optional topic: skills, to-do, pipelines, kb, projects, all]"
+  kvendra-tier: "tooling"
 ---
 
 # User Help — kvendra-skills system guide
@@ -17,12 +19,12 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md` if present.
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) if present.
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -209,6 +211,20 @@ CONFIGURATION
                           praise) to the Kvendra team after showing the
                           exact note; list your notes and replies (Pro+)
   /user-help [topic]      This help
+
+TIERS (metadata.kvendra-tier of each skill; all ship in one package)
+  core      needed, or kept on the measured data: analyzer, bug,
+            release-manager, tester, updater, validator, deploy,
+            regression, manual-writer, doc-indexer, incident-manager,
+            k-notes
+  optional  passes with large models, helps small ones: new-feature,
+            requirements-analyst, planner, implementer,
+            interface-validator, functional-expert, changelog, kvendra,
+            to-do, to-do-summary
+  tooling   environment and lifecycle: onboard-project, sync-claudemd,
+            env-check, version, user-help
+  Local hooks (Bash policy, vault-path deny) are in the optional
+  kvendra-guard plugin, for Claude Code only.
 ```
 
 ## SECTION: to-do — Tasks, notes and the work cycle
@@ -469,7 +485,7 @@ PROJECTS
 |---------|-------------|------------|
 | <project_id> | <PRJ description> | N |
 
-Each project has its CLAUDE.md with project_id, tier flag, and any
+Each project has its Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) with project_id, tier flag, and any
 project-specific particularities.
 ```
 

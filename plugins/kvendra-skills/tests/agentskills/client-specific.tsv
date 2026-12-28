@@ -1,0 +1,8 @@
+# Skills exempt from the slash_hint rule: their text names Claude Code slash commands on purpose.
+# env-check and version declare `compatibility: Claude Code`; k-notes and user-help are documented
+# known limits (INSTALL.md «Codex and Antigravity», CHANGELOG 4.0.0).
+# skill	reason
+env-check	compatibility: Claude Code
+version	compatibility: Claude Code
+k-notes	known limit: /mcp and plugin paths in its help text
+user-help	known limit: its command catalogue and help text use Claude Code slash commands

@@ -1,8 +1,11 @@
 ---
 name: manual-writer
 description: Manual writer — generates a configurable documentation "book" (genre x depth) under docs/{book}/ of a project (English source), consulting Kvendra DOC entries and STD-TPL-DOC-GENRE templates; Mermaid diagrams incl. C4, optional screenshots. KB book mode writes the mandatory English book of one component as DOC chapters in the KB, from the component's code and KB, ending each chapter with its related entities. Publication mode prepares the English card of a KB publication, scoped to the selected components, with redaction suggestions. Both KB modes upload images, PDFs, video and audio to Workspace Files and reference them as file links
-user_invocable: true
-args: "[topic] [--genre=overview|user-manual|c4|...] [--depth=overview|standard|comprehensive] [--scope=project|CMP-...] | book {PROJ} {COMP} [--from={repo-docs-dir}] [--no-pause] | publication {PROJ} {COMP...} [--include={ENTITY_ID,...}] [--manual={DOC_ID}]"
+metadata:
+  kvendra-invocation: "user"
+  kvendra-args: "[topic] [--genre=overview|user-manual|c4|...] [--depth=overview|standard|comprehensive] [--scope=project|CMP-...] | book {PROJ} {COMP} [--from={repo-docs-dir}] [--no-pause] | publication {PROJ} {COMP...} [--include={ENTITY_ID,...}] [--manual={DOC_ID}]"
+  kvendra-tier: "core"
+  kvendra-review: "engine-S13"
 ---
 
 # Manual Writer — Write project documentation as Markdown
@@ -35,12 +38,12 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` from the `CLAUDE.md` of the current directory.
+Identify `project_id` from the Kvendra boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`) of the current directory.
 
-<!-- kvendra:kb-server v1 -->
+<!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
 
-Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client adds its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name (`mcp__plugin_kvendra-skills_kvendra-cloud__*` from this plugin, `mcp__claude_ai_<connector>__*` from a claude.ai connector, `mcp__<name>__*` from `claude mcp add`, no prefix in other clients). Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the plugin server with a directory's `KVENDRA_WS` and a claude.ai connector on the default account), use the plugin server: it carries this directory's account. Without the plugin server, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
+Engine calls in this skill use the bare tool name (`entity_get(...)`, `txn_create(...)`). Your client may show them with its own prefix: call the tool of that name on the Kvendra server, the MCP server that exposes `whoami`, `help` and `entity_get`, whatever its name or prefix. Load its tools first if they are deferred. The local broker `kvendra` (`kvendra_git`, `kvendra_aws`…) is not the Kvendra server. If more than one server exposes them (for example the server installed with this skill package for this directory's account and a connector on the default account), use the one installed with this skill package: in Claude Code it carries this directory's account. Without it, ask the user which one to use. Never mix two Kvendra servers in one task. If no server exposes those three tools, stop and tell the user the Kvendra environment is not available.
 <!-- /kvendra:kb-server -->
 
 ## Kvendra rules (summary)
@@ -128,6 +131,15 @@ order. Ops blocked by policy fail with a `[KVD-PROTECTED]` error
 pointing to the required broker primitive.
 
 
+
+<!-- kvendra:delegation v2 -->
+## Delegation (canonical block — edit it in every carrier or in none)
+
+This skill runs other skills of this package by name: "run the skill `<name>` with `<arguments>`".
+- **In this session** (the default): load the skill `<name>` with your client's skill mechanism and follow it with those arguments (in Claude Code, the Skill tool with `kvendra-skills:<name>`). A client without one reads the `SKILL.md` of `<name>` and follows it inline. An orchestrator (`bug`, `new-feature`, `to-do`…) always runs this way, because it may launch subagents of its own.
+- **As a subagent** (only where this skill says so): launch a subagent with your client's subagent mechanism whose prompt starts with "Run the skill `<name>`" (the name your client lists for it), so that it loads the skill with its own skill mechanism, followed by its arguments; never write the phase's instructions yourself instead. In Claude Code: launch one Agent whose prompt starts with "Run the skill `kvendra-skills:<name>` with the Skill tool", followed by its arguments, and launch every Agent with `run_in_background: false`: the run waits for each result before it goes on (several Agent calls in one message still run in parallel). A client without subagents reads the `SKILL.md` of `<name>` and follows it inline, as a separate step that receives only those arguments. In a client with subagents, always launch `tester` and `validator` as subagents, even for a one-file change: running their phase inline is a protocol violation, never a shortcut. The reason is `record_run`: in every mode `tester` and `validator` record each run with `record_run`, and a phase that records no run has failed. Subagents never call `start_work`, `fill`, `finish`, `confirm`, `pause` or any `txn_*` tool: that is the orchestrator's job.
+- **Exploration**: for a deep read of a codebase, use your client's read-only exploration subagent when it has one; otherwise search and read the code inline.
+<!-- /kvendra:delegation -->
 ## Mode selection
 
 - **Docs mode** (default): any argument whose first word is not `book` or
@@ -328,7 +340,7 @@ book {PROJ} {COMP} [--from={repo-docs-dir}] [--no-pause]
 
 | Argument | Meaning |
 |----------|---------|
-| `{PROJ}` | project id (`<PROJ>`); defaults to the CLAUDE.md project if omitted |
+| `{PROJ}` | project id (`<PROJ>`); defaults to the project of the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) if omitted |
 | `{COMP}` | ONE bare component code (`<COMP>`), never `CMP-<PROJ>-<COMP>` |
 | `--from=` | an existing manual directory of the component repo (e.g. `docs/manual-{name}`) to use as a source; it is rewritten in English, never copied as is |
 | `--no-pause` | skip the plan pause (B4); only for orchestrated pipelines that run without gates |
@@ -375,8 +387,9 @@ Each chapter is a `DOC` entity with:
    stop and list the valid components from
    `entity_query({ entity_type: "CMP", project_id: "{PROJ}" })`.
 3. Read `CMP.metadata.workspace_subdir` — the component repository, relative
-   to the workspace root (the directory that holds the project `CLAUDE.md`;
-   see `help({topic:"workspace-layout"})`).
+   to the workspace root (the directory that holds the project's Kvendra boot
+   file: `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`; see
+   `help({topic:"workspace-layout"})`).
    - **Present and checked out locally** → the book is derived from the code
      AND the KB. Record the repo (the `workspace_subdir` value) and its current
      commit (`git rev-parse HEAD`, a read-only inspection).
@@ -647,7 +660,7 @@ publication carries:
 - **One card** — the cover page, in **English**, with seven mandatory
   sections. This mode drafts it.
 - **One book per selected component** — written by KB book mode
-  (`/manual-writer book {PROJ} {COMP}`). This mode only checks that each
+  (this skill with `book {PROJ} {COMP}`). This mode only checks that each
   component has one.
 
 You draft the card from the KB, limited to the components the user selected,
@@ -669,7 +682,7 @@ publication {PROJ} {COMP...} [--include={ENTITY_ID,...}] [--manual={DOC_ID}]
 
 | Argument | Meaning |
 |----------|---------|
-| `{PROJ}` | project id (`<PROJ>`); defaults to the CLAUDE.md project if omitted |
+| `{PROJ}` | project id (`<PROJ>`); defaults to the project of the Kvendra boot file (CLAUDE.md, AGENTS.md or GEMINI.md) if omitted |
 | `{COMP...}` | one or more BARE component codes (`<COMP> <COMP2>`), never `CMP-<PROJ>-<COMP>` |
 | `--include=` | project-wide entities (no `component_id`) the user explicitly wants as sources, one by one |
 | `--manual=` | an existing card DOC to update instead of searching for one |
@@ -693,7 +706,7 @@ components to publish and stop until they answer — never assume "all".
    **ambiguous** (two or more slugs). The engine refuses to publish a
    component with a missing, ambiguous, non-English or incomplete book. This
    mode does not write books: for each missing or ambiguous one, tell the user
-   the command to run, `/manual-writer book {PROJ} {COMP}`.
+   what to run: this skill with `book {PROJ} {COMP}`.
 
 ### P2 — Read ONLY the selected scope
 
@@ -843,7 +856,7 @@ Present, before writing anything to the KB:
 1. The selection (components, `--include` ids) and the number of entities read
    per component.
 2. The book status per component (slug, chapters — or missing / ambiguous,
-   with the `/manual-writer book` command to run).
+   with what to run: this skill with `book {PROJ} {COMP}`).
 3. The full draft of the card.
 4. The suggestions list and the linked files (count, total size, kinds).
 5. The open questions: every `TODO:` line, each with the exact datum it needs
@@ -947,8 +960,8 @@ After writing, search the card for `TODO:`.
   inventing a value or by deleting the section: only real data from the user
   (or from the scoped KB) clears it.
 - **Books**: the publication is not ready while a selected component has a
-  missing or ambiguous book (P1.4). List the `/manual-writer book {PROJ} {COMP}`
-  commands to run.
+  missing or ambiguous book (P1.4). List the runs of this skill with
+  `book {PROJ} {COMP}` that are needed.
 - If the user stops before answering, end with status `NOT READY` and the list
   of pending items; a later run of the same command resumes from the stored
   card.
@@ -975,7 +988,7 @@ After writing, search the card for `TODO:`.
 
 ### MISSING DATA (only when NOT READY)
 - {section heading}: {exact datum needed}
-- Book of {COMP}: run /manual-writer book {PROJ} {COMP}
+- Book of {COMP}: run the skill manual-writer with book {PROJ} {COMP}
 - ...
 
 ### NEXT STEP (only when READY)
@@ -1064,7 +1077,7 @@ Build:
 - DOC-...: <relative file path> — candidate for cross-link
 ```
 
-If the project has no DOC entries yet, suggest running `/doc-indexer` to
+If the project has no DOC entries yet, suggest running the skill `doc-indexer` to
 catalogue existing `docs/` content before continuing.
 
 ## Step 3 — Resolve genre, depth and scope
@@ -1409,9 +1422,7 @@ registers each file as a DOC entry (tagged with the book `genre`) AND
 regenerates the project documentation library super-index `docs/README.md`
 from every book's front-matter:
 
-```
-Skill(skill="kvendra-skills:doc-indexer", args="docs/<book-slug>/")
-```
+Run the skill `doc-indexer` with `docs/<book-slug>/`, in this session (see **Delegation**).
 
 This keeps the CONSISTENCY BRIEF complete for future runs and keeps the
 library index in sync — additively, without a JSON registry.
@@ -1494,7 +1505,7 @@ docs/<book-slug>/
 - **Versioning**. Include the last-updated date at the end of the README.
 - **Consistency above all**. If writing something new contradicts existing
   documentation, STOP and ask the user. Never publish inconsistent content.
-- **Suggest `/doc-indexer`** if the KB is empty of DOC entries for the
+- **Suggest the skill `doc-indexer`** if the KB is empty of DOC entries for the
   project — without prior context, the consistency brief is empty.
 - **KB book mode writes one English book per component.** Chapters are DOCs
   of the component (`component_id`) with `metadata.book` (one slug per
@@ -1522,4 +1533,4 @@ docs/<book-slug>/
   a book, and never publishes. The seven English headings are mandatory; the
   server validates them and scans the card. A card with any `TODO:` left, or a
   selection with a missing book, is NOT ready: ask for the missing data, or
-  point to `/manual-writer book`, until nothing remains.
+  point to this skill with `book {PROJ} {COMP}`, until nothing remains.
