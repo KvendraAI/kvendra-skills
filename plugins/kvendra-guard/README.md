@@ -12,6 +12,22 @@ local hooks that shipped inside `kvendra-skills` up to 3.x, unchanged:
 | `inbox-nudge.sh`, `session-resume-nudge.sh` | SessionStart, UserPromptSubmit | Short reminders: pending coordination messages, the session's resume pointer. |
 | `communication-stop-check.sh` | Stop | Checks a reply against the communication hard floor of the skills (ADR-KVD-SKILLS-561550). |
 
+What they need, what they read and what they send:
+
+- **They need `jq`.** Without it they do nothing (most print a warning to say so).
+- **`block-unsafe-ops.sh`**: if a signed break-glass grant is enabled in the `.kvendra-protected`
+  policy, it asks the local `kvendra` CLI to verify the grant.
+- **`lvr-scan-tool-input.sh` and `lvr-scan-subagent.sh`** pass the text to `kvendra vars scan` on your
+  machine. On a hit, the write is denied, or the subagent is asked to send its report again, with the
+  variable's key named instead of its value. They do nothing when the `kvendra` CLI is not installed.
+  The second one reads the subagent's own transcript when Claude Code does not pass the report itself.
+- **`inbox-nudge.sh`** runs `kvendra inbox status`, which may contact the Kvendra server (at most once a
+  minute, answered from a local cache otherwise). It adds one fixed sentence to the agent's context;
+  nothing read from the CLI or the server is added except a count.
+- **`session-resume-nudge.sh`** adds one fixed sentence. It makes no network call and reads no files.
+- **`communication-stop-check.sh`** reads the session transcript and a local data file, and asks for one
+  rewrite when the final message fails the check. It never writes files or uses the network.
+
 These hooks are **a brake, not a control**: the guarantees are the broker allowlists, the vault
 encryption and the engine. Without kvendra-guard there are no local brakes; nothing else changes.
 
