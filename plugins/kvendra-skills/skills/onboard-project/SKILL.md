@@ -585,14 +585,14 @@ each one before writing any entity:
    Content built from the operational-policy answers (Step 3). Schema per `help({topic:"skill-playbooks"})` (`playbook_type:"deploy-policy"`).
 
 2b. **`STD-<PROJECT_ID>-BROKER-POLICY`** (server-generated id):
-   Seed broker-policy playbook with **strict** mode + canonical production blocklist (cloned from the schema documented at `help({topic:"broker-policy"})` and from `STD-KVD-BROKER-POLICY` as the reference instance). Schema per `help({topic:"broker-policy"})` (`playbook_type:"broker-policy"`).
+   Seed broker-policy playbook with **strict** mode + canonical production blocklist (schema documented at `help({topic:"broker-policy"})`, `playbook_type:"broker-policy"`).
    - `metadata.playbook_type = "broker-policy"`, `metadata.mode = "strict"`, `metadata.schema_version = 1`, `metadata.broker_min_version = "0.4.0"` (`"0.7.0"` when the project declares any local variable — see "Local values"), `metadata.broker_install_hint = "Install kvendra-cli: cargo install kvendra (or see https://github.com/KvendraAI/kvendra-cli)"`.
    - Content includes the canonical YAML payload (mode + block_bash[] + allow_bash[] + require_broker[] + broker_install_hint + broker_min_version), pre-populated with the canonical Kvendra blocklist as the default seed.
-   - `metadata.hook_min_plugin_version = "<floor cloned from STD-KVD-BROKER-POLICY>"` — the minimum kvendra-skills plugin version whose hook tolerates additive unknown top-level keys in the marker file. Every consumer of the marker must be at or above it before sub-step 1.5.f writes the snapshot block.
+   - `metadata.hook_min_plugin_version = "1.14.0"` — the minimum kvendra-skills plugin version whose hook tolerates additive unknown top-level keys in the marker file. Every consumer of the marker must be at or above it before sub-step 1.5.f writes the snapshot block.
    - Tags: `playbook_type:broker-policy`, `mode:strict`, `scope:broker-policy`.
-   - Relations: `derives_from → ADR-KVD-SKILLS-BB0E8A`, `part_of → PRJ-<PROJECT_ID>`.
+   - Relations: `part_of → PRJ-<PROJECT_ID>`.
 
-3. **`GLO-<PROJECT_ID>-001`** (`force_id`):
+3. **`GLO-<PROJECT_ID>-<auto>`** (server-generated id; do not pass `force_id`):
    Domain terms + component codes.
 
 4. **`ENV-<PROJECT_ID>-<auto>`** for each environment (dev/test/prod).
@@ -777,7 +777,7 @@ tier:<free|pro|team|enterprise>  (via whoami)
 | Entity ID | Type | Title |
 |-----------|------|-------|
 | PRJ-<PROJECT_ID> | PRJ | ... |
-| GLO-<PROJECT_ID>-001 | GLO | ... |
+| GLO-<PROJECT_ID>-<auto> | GLO | ... |
 | ENV-<PROJECT_ID>-<NN> | ENV | ... |
 | REL-<PROJECT_ID>-0.1.0 | REL | ... |
 | STD-<PROJECT_ID>-DEPLOY-POLICY | STD | autonomy boundaries |
