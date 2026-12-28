@@ -89,8 +89,15 @@ If a call is refused because of your plan, jump back to step 1 (see
 
 kvendra-skills 4.0.0 makes the skills client-neutral (Agent Skills format)
 and moves the hooks to the optional plugin `kvendra-guard` 1.0.0. To update,
-run `/plugin marketplace update kvendra-marketplace`, then `/exit` and
-`claude --resume`. What changes:
+run in your shell:
+
+```
+claude plugin marketplace update kvendra-marketplace
+claude plugin update kvendra-skills@kvendra-marketplace
+```
+
+The first command refreshes the marketplace listing; the second updates the
+plugin. Then restart Claude Code: `/exit` and `claude --resume`. What changes:
 
 - **The hooks are no longer in kvendra-skills.** If you use the local vault
   or a `.kvendra-protected` policy, you can install them:
@@ -120,8 +127,8 @@ is no build step: copy the folders you want, or point your client at them.
   `tooling` skills are for setting up and checking the environment, and
   `env-check` and `version` declare `compatibility: Claude Code` (they read
   Claude Code's own files).
-- **Where.** Codex reads user skills from `~/.codex/skills/<name>/` and
-  repository skills from the folder its documentation names
+- **Where.** Codex reads user skills from `~/.agents/skills/<name>/` and
+  repository skills from `.agents/skills/<name>/`
   (<https://developers.openai.com/codex/skills>). Antigravity reads workspace
   skills from `<workspace>/.agents/skills/<name>/` and global skills from the
   folder its documentation names (<https://antigravity.google/docs/skills>).

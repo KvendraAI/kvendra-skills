@@ -44,8 +44,8 @@ $ARGUMENTS
 
 ## Step 0 — Kvendra initialization
 
-Identify `project_id` and `component_id` from the `CLAUDE.md` (where
-applicable).
+Identify `project_id` and `component_id` (where applicable) from the Kvendra
+boot file (`CLAUDE.md`, `AGENTS.md` or `GEMINI.md`).
 
 <!-- kvendra:kb-server v2 -->
 ## Kvendra server (canonical block — edit it in every carrier or in none)
@@ -173,8 +173,6 @@ context, then perform the work.>
 
 ### Frontmatter fields
 
-| Field | Type | Purpose |
-|---|---|---|
 The front-matter follows the [Agent Skills](https://agentskills.io/specification) format
 (`IF-KVD-SKILLS-0B3776` v2.0), so the same `SKILL.md` loads in Claude Code, Codex and
 Antigravity. Top-level keys: only `name`, `description`, and when they apply `license`,
@@ -321,6 +319,21 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    how the server was installed, so a prefixed call breaks in the other
    setups.
 
+6. **Work-cycle block and pipeline contract** — the «Pipeline contract»
+   step of `.github/workflows/hook-tests.yml` (every PR) runs
+   `plugins/kvendra-skills/tests/pipeline-contract/run.sh`. It checks the
+   example ISSUEs of `PIPELINE-CONTRACT.md` (`fixtures/`) and the skills
+   contract over every `SKILL.md`: S1 the `kvendra:work-cycle v2` block in
+   every skill that calls `work({`, byte-identical to `work-cycle-block.md`
+   and right before `## External-execution policy`; S2 no `gate_log(`; S3 no
+   "never blocks"; S4 no REL created directly as `released`; S5 no
+   `"type:task"` template tag; S6 no RUN or TEST written with
+   `entity_create` outside `run-shape-allow.txt` (and there, no
+   `passed:`/`failed:`/`commit:` keys); S7 no evidence rule of the engine
+   restated in a skill, and `metadata.evidence` only in
+   `evidence-field-allow.txt`. Each rule has its own fixtures under
+   `skills-fixtures/`. Run it locally with `bash plugins/kvendra-skills/tests/pipeline-contract/run.sh`.
+
 7. **Agent Skills conformance** — the «Agent Skills conformance» step of
    `.github/workflows/hook-tests.yml` runs
    `plugins/kvendra-skills/tests/agentskills/run.sh`: no `mcp__` and no
@@ -342,21 +355,6 @@ that touches `plugins/kvendra-skills/skills/**/SKILL.md`:
    `plugins/kvendra-guard/` (`tests/hook/*.sh`, and
    `tests/standalone/run.sh`, which installs the guard alone). Run them with
    `/bin/bash` (3.2) as in `hook-tests.yml`.
-
-6. **Work-cycle block and pipeline contract** — the «Pipeline contract»
-   step of `.github/workflows/hook-tests.yml` (every PR) runs
-   `plugins/kvendra-skills/tests/pipeline-contract/run.sh`. It checks the
-   example ISSUEs of `PIPELINE-CONTRACT.md` (`fixtures/`) and the skills
-   contract over every `SKILL.md`: S1 the `kvendra:work-cycle v2` block in
-   every skill that calls `work({`, byte-identical to `work-cycle-block.md`
-   and right before `## External-execution policy`; S2 no `gate_log(`; S3 no
-   "never blocks"; S4 no REL created directly as `released`; S5 no
-   `"type:task"` template tag; S6 no RUN or TEST written with
-   `entity_create` outside `run-shape-allow.txt` (and there, no
-   `passed:`/`failed:`/`commit:` keys); S7 no evidence rule of the engine
-   restated in a skill, and `metadata.evidence` only in
-   `evidence-field-allow.txt`. Each rule has its own fixtures under
-   `skills-fixtures/`. Run it locally with `bash plugins/kvendra-skills/tests/pipeline-contract/run.sh`.
 
 All checks must pass for the PR to be merged.
 

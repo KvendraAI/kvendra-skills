@@ -4,7 +4,7 @@ All notable changes to the `kvendra-skills` plugin are recorded here.
 Each release also has a canonical `REL-KVD-SKILLS-<VER>` entity in the
 Kvendra KB with the same content plus traceability links.
 
-## [4.0.0] — 2026-12-17 — Client-neutral skills (Agent Skills format); the hooks move to the optional kvendra-guard 1.0.0
+## [4.0.0] — 2027-01-07 — Client-neutral skills (Agent Skills format); the hooks move to the optional kvendra-guard 1.0.0
 
 > Major release. The 27 skills keep their names and commands; their
 > `SKILL.md` files are now in the [Agent Skills](https://agentskills.io)
@@ -168,12 +168,18 @@ Kvendra KB with the same content plus traceability links.
 | — | nudges, communication Stop | not security | — | kvendra-guard |
 
 Limits: block C is provisional (Haiku, n=3); one client measured (Claude
-Code); block E (S4) not run.
+Code). Block E (S4, this version) ran in three rounds of 3 runs, all with
+Haiku (RUN-KVD-57E0B6, RUN-KVD-2DC981, RUN-KVD-5FBA0F). In the last round, on
+the final skill text, every launched subagent loaded its skill, but `tester`
+and `validator` were delegated in 2 of the 3 runs; the criterion was 3 of 3
+(follow-up: ISSUE-KVD-360DDF).
 
 ### Notes
-- Upgrade: `/plugin marketplace update kvendra-marketplace`, install
-  kvendra-guard if you use the local vault, then `/exit` and
-  `claude --resume`.
+- Upgrade, in your shell: `claude plugin marketplace update
+  kvendra-marketplace`, then `claude plugin update
+  kvendra-skills@kvendra-marketplace`. Optional, recommended if you use the
+  local vault or the broker: `claude plugin install
+  kvendra-guard@kvendra-marketplace`. Then `/exit` and `claude --resume`.
 - The communication hard floor stays in every skill's text; its check by the
   Stop hook is now optional, with kvendra-guard (addendum to
   ADR-KVD-SKILLS-561550 §5 in ADR-KVD-0D64B0).
