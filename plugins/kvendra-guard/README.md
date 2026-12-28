@@ -9,7 +9,8 @@ local hooks that shipped inside `kvendra-skills` up to 3.x, unchanged:
 | `deny-vault-paths.sh` | PreToolUse (file tools) | Denies reads and writes under the local vault directory (`~/.kvendra`, and `$KVENDRA_HOME` when set). |
 | `lvr-scan-tool-input.sh` | PreToolUse (`entity_create`, `entity_update`, `work`) | Asks the `kvendra` CLI whether a KB write carries the value of a local variable. |
 | `lvr-scan-subagent.sh` | SubagentStop | The same scan over a subagent's report. |
-| `inbox-nudge.sh`, `session-resume-nudge.sh` | SessionStart, UserPromptSubmit | Short reminders: pending coordination messages, the session's resume pointer. |
+| `session-resume-nudge.sh` | SessionStart (resume or compact) | A short reminder to read the session's resume pointer. |
+| `inbox-nudge.sh` | SessionStart, UserPromptSubmit | Inactive: it needs a `kvendra inbox` command that no published version of the CLI has. |
 | `communication-stop-check.sh` | Stop | Checks a reply against the communication hard floor of the skills (ADR-KVD-SKILLS-561550). |
 
 What they need, what they read and what they send:
@@ -21,9 +22,8 @@ What they need, what they read and what they send:
   machine. On a hit, the write is denied, or the subagent is asked to send its report again, with the
   variable's key named instead of its value. They do nothing when the `kvendra` CLI is not installed.
   The second one reads the subagent's own transcript when Claude Code does not pass the report itself.
-- **`inbox-nudge.sh`** runs `kvendra inbox status`, which may contact the Kvendra server (at most once a
-  minute, answered from a local cache otherwise). It adds one fixed sentence to the agent's context;
-  nothing read from the CLI or the server is added except a count.
+- **`inbox-nudge.sh`** tries `kvendra inbox status`. No published version of the CLI has that command, so
+  the hook ends in silence and adds nothing.
 - **`session-resume-nudge.sh`** adds one fixed sentence. It makes no network call and reads no files.
 - **`communication-stop-check.sh`** reads the session transcript and a local data file, and asks for one
   rewrite when the final message fails the check. It never writes files or uses the network.
